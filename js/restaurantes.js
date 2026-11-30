@@ -145,7 +145,15 @@
                 </li>`).join('')}
             </ul>
           </div>`).join('')
-      : '<p class="card-desc">Este restaurante todavía no tiene su menú en línea.</p>';
+      : '';
+
+    const fotosMenu = (r.menu_fotos || []).map((src, i) => `
+      <a href="${esc(src)}" target="_blank" rel="noopener" class="rest-menu-foto">
+        <img src="${esc(src)}" alt="Menú de ${esc(r.nombre)}, foto ${i + 1}" loading="lazy">
+      </a>`).join('');
+
+    const sinMenu = !menu && !fotosMenu
+      ? '<p class="card-desc">Este restaurante todavía no tiene su menú en línea.</p>' : '';
 
     AlbaModal.abrir(`
       ${foto(r, 'foto modal-foto')}
@@ -158,7 +166,8 @@
         <div class="etiquetas">${chips(r.caracteristicas)}</div>` : ''}
 
       <h4 class="rest-subtitulo">🍽️ Menú</h4>
-      <div class="rest-menu">${menu}</div>
+      ${fotosMenu ? `<div class="rest-menu-fotos">${fotosMenu}</div>` : ''}
+      ${menu ? `<div class="rest-menu">${menu}</div>` : ''}${sinMenu}
 
       <h4 class="rest-subtitulo">Contacto</h4>
       <ul class="info-lista">

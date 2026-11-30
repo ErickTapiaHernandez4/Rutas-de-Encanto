@@ -2,7 +2,7 @@
 // API pública de restaurantes (solo lectura, sin login). La usa js/restaurantes.js
 //   GET php/restaurantes.php          → lista de restaurantes activos
 //   GET php/restaurantes.php?id=3     → un restaurante con su menú completo
-// Los datos se capturan en phpMyAdmin (tablas restaurantes y restaurante_menu).
+// Los datos se capturan en php/admin_restaurantes.php (solo admin).
 require __DIR__ . '/auth.php';      // solo por responder(); no pide sesión
 require __DIR__ . '/conexion.php';
 
@@ -60,7 +60,17 @@ try {
                 'precio' => $p['precio'] !== null ? (float) $p['precio'] : null,
             ];
         }
+        // Fotos del menú (si ya importaste database/migracion_admin.sql)
+        try {
+            $stmt = $pdo->prepare('SELECT foto FROM restaurante_menu_fotos WHERE restaurante_id = ? ORDER BY orden, id');
+            $stmt->execute([$r['id']]);
+            $fotosMenu = $stmt->fetchAll(PDO::FETCH_COLUMN);
+        } catch (PDOException $e) {
+            $fotosMenu = [];
+        }
+
         $r = rest_formatear($r);
+        $r['menu_fotos'] = $fotosMenu;
         $r['menu'] = array_map(fn($s, $platillos) => ['seccion' => $s, 'platillos' => $platillos],
                                array_keys($menu), $menu);
 

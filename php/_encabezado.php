@@ -14,6 +14,7 @@
       <a href="../guia.html">Guías</a>
       <a href="../php/panel_guia.php" data-rol="guia,admin" hidden>Mi perfil de guía</a>
       <a href="../verificar.php" data-rol="recepcion,admin" hidden>Verificar QR</a>
+      <a href="../php/admin_restaurantes.php" data-rol="admin" hidden>Administrar</a>
       <a href="../planificar.html" class="btn">Planifica tu viaje</a>
       <a id="btn-sesion" href="../php/login.php" class="btn">Iniciar sesión</a>
     </nav>

@@ -60,7 +60,7 @@ function requerir_permiso(string $permiso): void {
     if (!usuario_actual()) {
         $enPhp = basename(dirname($_SERVER['SCRIPT_NAME'] ?? '')) === 'php';
         $pagina = basename($_SERVER['SCRIPT_NAME'] ?? '');
-        $permitidas = ['panel_guia.php', 'admin_guias.php', 'verificar.php'];
+        $permitidas = ['panel_guia.php', 'admin_guias.php', 'admin_restaurantes.php', 'admin_hospedajes.php', 'verificar.php'];
         $volver = in_array($pagina, $permitidas, true) ? $pagina : 'verificar.php';
         header('Location: ' . ($enPhp ? 'login.php' : 'php/login.php') . '?volver=' . rawurlencode($volver));
         exit;

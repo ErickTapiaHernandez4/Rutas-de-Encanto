@@ -2,7 +2,7 @@
 require __DIR__ . '/auth.php';
 require __DIR__ . '/conexion.php';
 
-$volverPermitidos = ['index.html', 'hospedaje.html', 'restaurantes.html', 'guia.html', 'planificar.html', 'panel_guia.php', 'admin_guias.php', 'verificar.php'];
+$volverPermitidos = ['index.html', 'hospedaje.html', 'restaurantes.html', 'guia.html', 'planificar.html', 'panel_guia.php', 'admin_guias.php', 'admin_restaurantes.php', 'admin_hospedajes.php', 'verificar.php'];
 $volver = in_array($_GET['volver'] ?? '', $volverPermitidos, true) ? $_GET['volver'] : '';
 $erroresCampo = [];
 $correo = '';
@@ -46,7 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 header('Location: ../verificar.php');
             } elseif ($volver === 'verificar.php') {
                 header('Location: ../verificar.php');
-            } elseif (in_array($volver, ['panel_guia.php', 'admin_guias.php'], true)) {
+           } elseif (in_array($volver, ['panel_guia.php', 'admin_guias.php', 'admin_restaurantes.php', 'admin_hospedajes.php'], true)) {
                 header('Location: ' . $volver);
             } elseif (in_array($volver, $volverPermitidos, true)) {
                 header('Location: ../' . $volver);

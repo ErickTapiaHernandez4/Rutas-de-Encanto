@@ -8,6 +8,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/accesibilidad.css">
+  <link rel="stylesheet" href="css/restaurantes.css">
 </head>
 <body>
 
@@ -27,6 +28,7 @@
         <a href="guia.html">Guías</a>
         <a href="php/panel_guia.php" data-rol="guia,admin" hidden>Mi perfil de guía</a>
         <a href="verificar.php" data-rol="recepcion,admin" hidden>Verificar QR</a>
+        <a href="php/admin_restaurantes.php" data-rol="admin" hidden>Administrar</a>
         <a href="planificar.html" class="btn">Planifica tu viaje</a>
         <a id="btn-sesion" href="php/login.php" class="btn">Iniciar sesión</a>
       </nav>
@@ -38,122 +40,10 @@
       <h1>Alojamientos destacados en Pueblos Mágicos</h1>
       <p>Explora hospedajes auténticos con arquitectura tradicional y hospitalidad local. Reservas fáciles y soporte en español.</p>
 
-      <!-- Filtros: el data-filtro debe coincidir con las palabras de data-filtros en cada tarjeta -->
-      <div class="filtros">
-        <button class="chip activo" data-filtro="todos">Todos</button>
-        <button class="chip" data-filtro="desayuno">Con desayuno</button>
-        <button class="chip" data-filtro="pet">Pet-friendly</button>
-        <button class="chip" data-filtro="alberca">Con alberca</button>
-        <button class="chip" data-filtro="centro">Centro histórico</button>
-        <span class="contador"></span>
-      </div>
+      <!-- Los hospedajes se agregan desde php/admin_hospedajes.php (los pinta js/hospedaje.js) -->
+      <div class="filtros" id="filtros-hosp"><span class="contador" id="contador-hosp"></span></div>
 
-      <div class="rejilla">
-
-        <!-- ===== HOSPEDAJE 1 =====
-             Cambia nombre, lugar, etiquetas y precio.
-             Pon tu foto en: img/hospedaje/hotel-1.jpg -->
-        <article class="card" data-filtros="desayuno centro" data-hotel-id="3">
-          <div class="foto">
-            <span class="badge">Nuevo</span>
-            <img src="img/hospedaje/hotel-1.jpg" alt="Foto del hotel">
-          </div>
-          <div class="card-cuerpo">
-            <h3>Posada Real Minera</h3>
-            <div class="estrellas"><span>☆☆☆☆☆</span> 0 (0 reseñas)</div>
-            <p class="ubicacion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12Z"/><circle cx="12" cy="10" r="2.5"/></svg> Real del Monte, Hidalgo</p>
-            <div class="etiquetas"><span class="etiqueta">Lo que incluye</span><span class="etiqueta">Lo que incluye</span></div>
-            <div class="card-pie">
-              <p class="precio">desde <strong>$2,100</strong> / noche</p>
-              <a href="#" class="btn">Reservar</a>
-            </div>
-          </div>
-        </article>
-
-        <!-- ===== HOSPEDAJE 2 ===== -->
-        <article class="card" data-filtros="alberca" data-hotel-id="4">
-          <div class="foto">
-            <span class="badge verde">Popular</span>
-            <img src="img/hospedaje/hotel-2.jpg" alt="Foto del hotel">
-          </div>
-          <div class="card-cuerpo">
-            <h3>Hotel Tecozautla</h3>
-            <div class="estrellas"><span>☆☆☆☆☆</span> 0 (0 reseñas)</div>
-            <p class="ubicacion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12Z"/><circle cx="12" cy="10" r="2.5"/></svg> Tecozautla, Hidalgo</p>
-            <div class="etiquetas"><span class="etiqueta">Lo que incluye</span><span class="etiqueta">Lo que incluye</span></div>
-            <div class="card-pie">
-              <p class="precio">desde <strong>$492</strong> / noche</p>
-              <a href="#" class="btn">Reservar</a>
-            </div>
-          </div>
-        </article>
-
-        <!-- ===== HOSPEDAJE 3 ===== -->
-        <article class="card" data-filtros="pet" data-hotel-id="1">
-          <div class="foto">
-            <span class="badge">Favorito</span>
-            <img src="img/hospedaje/hotel-3.jpg" alt="Foto del hotel">
-          </div>
-          <div class="card-cuerpo">
-            <h3>Cabañas Bosque de Huasca</h3>
-            <div class="estrellas"><span>☆☆☆☆☆</span> 0 (0 reseñas)</div>
-            <p class="ubicacion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12Z"/><circle cx="12" cy="10" r="2.5"/></svg> Huasca de Ocampo, Hidalgo</p>
-            <div class="etiquetas"><span class="etiqueta">Lo que incluye</span><span class="etiqueta">Lo que incluye</span></div>
-            <div class="card-pie">
-              <p class="precio">desde <strong>$1,450</strong> / noche</p>
-              <a href="#" class="btn">Reservar</a>
-            </div>
-          </div>
-        </article>
-
-        <!-- ===== HOSPEDAJE 4 ===== -->
-        <article class="card" data-filtros="desayuno pet" data-hotel-id="2">
-          <div class="foto"><img src="img/hospedaje/hotel-4.jpg" alt="Foto del hotel"></div>
-          <div class="card-cuerpo">
-            <h3>Hotel Mina Vieja</h3>
-            <div class="estrellas"><span>☆☆☆☆☆</span> 0 (0 reseñas)</div>
-            <p class="ubicacion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12Z"/><circle cx="12" cy="10" r="2.5"/></svg> Mineral del Chico, Hidalgo</p>
-            <div class="etiquetas"><span class="etiqueta">Lo que incluye</span><span class="etiqueta">Lo que incluye</span></div>
-            <div class="card-pie">
-              <p class="precio">desde <strong>$1,820</strong> / noche</p>
-              <a href="#" class="btn">Reservar</a>
-            </div>
-          </div>
-        </article>
-
-        <!-- ===== HOSPEDAJE 5 ===== -->
-        <article class="card" data-filtros="centro" data-hotel-id="5">
-          <div class="foto"><img src="img/hospedaje/hotel-5.jpg" alt="Foto del hotel"></div>
-          <div class="card-cuerpo">
-            <h3>Hotel Santa Bárbara</h3>
-            <div class="estrellas"><span>☆☆☆☆☆</span> 0 (0 reseñas)</div>
-            <p class="ubicacion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12Z"/><circle cx="12" cy="10" r="2.5"/></svg> Huichapan, Hidalgo</p>
-            <div class="etiquetas"><span class="etiqueta">Lo que incluye</span><span class="etiqueta">Lo que incluye</span></div>
-            <div class="card-pie">
-              <p class="precio">desde <strong>$810</strong> / noche</p>
-              <a href="#" class="btn">Reservar</a>
-            </div>
-          </div>
-        </article>
-
-        <!-- ===== HOSPEDAJE 6 ===== -->
-        <article class="card" data-filtros="alberca desayuno" data-hotel-id="6">
-          <div class="foto"><img src="img/hospedaje/hotel-6.jpg" alt="Foto del hotel"></div>
-          <div class="card-cuerpo">
-            <h3>Hotel Bugambilia</h3>
-            <div class="estrellas"><span>☆☆☆☆☆</span> 0 (0 reseñas)</div>
-            <p class="ubicacion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12Z"/><circle cx="12" cy="10" r="2.5"/></svg> Zimapán, Hidalgo</p>
-            <div class="etiquetas"><span class="etiqueta">Lo que incluye</span><span class="etiqueta">Lo que incluye</span></div>
-            <div class="card-pie">
-              <p class="precio">desde <strong>$780</strong> / noche</p>
-              <a href="#" class="btn">Reservar</a>
-            </div>
-          </div>
-        </article>
-
-        <!-- Para agregar más: copia un bloque <article>...</article> completo,
-             pégalo aquí y cambia la foto a hotel-7.jpg, hotel-8.jpg, etc. -->
-      </div>
+      <div class="rejilla" id="lista-hospedajes" aria-live="polite"></div>
     </div>
   </section>
 
@@ -177,6 +67,6 @@
   <script src="js/main.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
   <script src="js/accesibilidad.js"></script>
-  <script src="js/reservas-qr.js"></script>
+  <script src="js/hospedaje.js"></script>  <!-- este carga reservas-qr.js -->
 </body>
 </html>

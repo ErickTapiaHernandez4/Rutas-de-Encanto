@@ -52,3 +52,7 @@
 
 /* Ícono de ubicación dentro de la ventana */
 .modal-sub svg { width: 1em; height: 1em; vertical-align: -2px; color: var(--olivo); }
+
+/* Fotos del menú */
+.rest-menu-fotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: var(--espacio-2); margin-bottom: var(--espacio-4); }
+.rest-menu-foto img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 10px; border: 1px solid var(--borde); }

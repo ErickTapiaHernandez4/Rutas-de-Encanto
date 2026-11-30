@@ -1,0 +1,71 @@
+/* =========================================================
+   RUTAS DE ENCANTO — Panel de administrador
+   ========================================================= */
+.adm-pestanas { display: flex; gap: var(--espacio-2); margin-bottom: var(--espacio-5); flex-wrap: wrap; }
+.adm-pestanas a {
+  padding: var(--espacio-2) var(--espacio-4); border-radius: 999px; font-weight: 800;
+  border: 2px solid var(--olivo); color: var(--olivo); text-decoration: none;
+}
+.adm-pestanas a[aria-current="page"], .adm-pestanas a:hover { background: var(--olivo); color: #fff; }
+
+.adm-form { margin-bottom: var(--espacio-5); }
+.adm-sub {
+  margin: var(--espacio-5) 0 var(--espacio-3); font-size: 1rem; color: var(--verde);
+  padding-bottom: var(--espacio-1); border-bottom: 2px solid var(--borde);
+}
+.adm-ancho { grid-column: 1 / -1; }
+.adm-check { display: flex; align-items: center; gap: var(--espacio-2); font-weight: 700; }
+
+/* Casillas de características / servicios */
+.adm-casillas { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--espacio-2); }
+.adm-casillas label {
+  display: flex; align-items: center; gap: var(--espacio-2);
+  padding: var(--espacio-2) var(--espacio-3); border: 1px solid var(--borde); border-radius: var(--radio-control);
+  cursor: pointer;
+}
+.adm-casillas label:has(input:checked) { border-color: var(--olivo); background: var(--crema); }
+
+/* Fotos */
+.adm-foto { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-4); }
+.adm-foto > img { width: 160px; height: 110px; object-fit: cover; border-radius: 10px; }
+.adm-galeria { display: flex; flex-wrap: wrap; gap: var(--espacio-3); margin-bottom: var(--espacio-3); }
+.adm-galeria figure { margin: 0; display: grid; gap: var(--espacio-1); }
+.adm-galeria img { width: 120px; height: 120px; object-fit: cover; border-radius: 10px; }
+
+/* Filas del menú */
+.adm-menu { display: grid; gap: var(--espacio-2); margin: var(--espacio-2) 0 var(--espacio-3); }
+.adm-menu-fila { display: grid; grid-template-columns: 1fr 1.4fr 2fr 90px 44px; gap: var(--espacio-2); }
+.adm-menu-fila input {
+  min-width: 0; height: var(--alto-control, 44px); padding: 0 var(--espacio-2);
+  border: 1px solid var(--borde); border-radius: var(--radio-control); font: inherit;
+}
+.adm-menu-titulos span { font-size: var(--tam-etiqueta); font-weight: 800; text-transform: uppercase; color: var(--gris); }
+.adm-quitar { padding: 0; min-width: 0; }
+@media (max-width: 700px) {
+  .adm-menu-titulos { display: none; }
+  .adm-menu-fila { grid-template-columns: 1fr 1fr; padding-bottom: var(--espacio-2); border-bottom: 1px dashed var(--borde); }
+}
+
+.adm-acciones { display: flex; gap: var(--espacio-3); flex-wrap: wrap; margin-top: var(--espacio-5); }
+
+/* Lista */
+.adm-cabecera { display: flex; justify-content: space-between; align-items: center; gap: var(--espacio-3); flex-wrap: wrap; margin-bottom: var(--espacio-4); }
+.adm-cabecera h2 { margin: 0; }
+.adm-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--espacio-2); }
+.adm-lista li {
+  display: grid; grid-template-columns: 64px 1fr auto; align-items: center; gap: var(--espacio-3);
+  padding: var(--espacio-2); border: 1px solid var(--borde); border-radius: 12px;
+}
+.adm-lista li > img, .adm-sin-foto { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; }
+.adm-sin-foto { display: grid; place-items: center; background: var(--crema); font-size: 1.6rem; }
+.adm-lista li > div:first-of-type { display: flex; flex-direction: column; min-width: 0; }
+.adm-lista small { color: var(--gris); }
+.adm-oculto { opacity: .55; }
+.adm-botones { display: flex; gap: var(--espacio-2); flex-wrap: wrap; justify-content: flex-end; }
+.adm-botones form { margin: 0; }
+.adm-borrar { background: #8d3026; }
+.adm-borrar:hover { background: #6e231c; }
+@media (max-width: 600px) {
+  .adm-lista li { grid-template-columns: 56px 1fr; }
+  .adm-botones { grid-column: 1 / -1; justify-content: flex-start; }
+}
