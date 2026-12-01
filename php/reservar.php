@@ -58,10 +58,18 @@ $calculo = calcular_hospedaje($pdo, $hotel_id, $validacionFechas['noches'], $hue
 
 // El nombre y el usuario salen de la SESIÓN, nunca del formulario.
 $stmt = $pdo->prepare(
-    'INSERT INTO reservaciones (usuario_id, hotel_id, fecha_entrada, fecha_salida, huespedes, telefono)
-     VALUES (?, ?, ?, ?, ?, ?)'
+    'INSERT INTO reservaciones (usuario_id, hotel_id, fecha_entrada, fecha_salida, huespedes, telefono, total)
+     VALUES (?, ?, ?, ?, ?, ?, ?)'
 );
-$stmt->execute([$usuario['id'], $hotel_id, $llegada, $salida, $huespedes, $telefono]);
+$stmt->execute([
+    $usuario['id'],
+    $hotel_id,
+    $llegada,
+    $salida,
+    $huespedes,
+    $telefono,
+    $calculo['hospedaje'],
+]);
 
 responder(201, [
     'ok' => true,

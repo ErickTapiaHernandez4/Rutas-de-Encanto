@@ -6,7 +6,7 @@ $erroresCampo = [];
 $nombre = '';
 $correo = '';
 $tipoCuenta = 'turista';
-$volverPermitidos = ['index.html', 'hospedaje.html', 'restaurantes.html', 'guia.html', 'planificar.html'];
+$volverPermitidos = ['index.html', 'hospedaje.html', 'restaurantes.html', 'guia.html', 'planificar.html', 'mis-viajes.html'];
 $volver = in_array($_GET['volver'] ?? '', $volverPermitidos, true) ? $_GET['volver'] : '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {

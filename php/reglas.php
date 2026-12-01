@@ -7,13 +7,19 @@ const MAX_HUESPEDES = 10;
 const RECORRIDOS_GUIA = 1;
 
 // TODO: confirmar con el equipo.
-const TARIFA_COMIDA = [
-    1 => ['economico' => 220, 'medio' => 450, 'premium' => 850],
-    2 => ['economico' => 220, 'medio' => 450, 'premium' => 850],
-    3 => ['economico' => 200, 'medio' => 400, 'premium' => 800],
-    4 => ['economico' => 200, 'medio' => 400, 'premium' => 800],
-    5 => ['economico' => 180, 'medio' => 350, 'premium' => 700],
-    6 => ['economico' => 200, 'medio' => 400, 'premium' => 800],
+const RANGOS_ALIMENTACION = [
+    'economico' => [
+        'rango' => '$180 - $320 MXN / persona al día',
+        'tarifa' => 250,
+    ],
+    'medio' => [
+        'rango' => '$350 - $550 MXN / persona al día',
+        'tarifa' => 450,
+    ],
+    'premium' => [
+        'rango' => '$600 - $950 MXN / persona al día',
+        'tarifa' => 750,
+    ],
 ];
 
 function entero_en_rango($valor, int $minimo, int $maximo): ?int
@@ -95,7 +101,11 @@ function validar_fechas($llegada, $salida): array
 function obtener_hotel_reglas(PDO $pdo, int $hotelId): array
 {
     $stmt = $pdo->prepare(
-        'SELECT id, pueblo_id, nombre, precio_noche FROM hoteles WHERE id = ? LIMIT 1'
+        'SELECT h.id, h.pueblo_id, h.nombre, h.precio_noche, p.nombre AS pueblo
+         FROM hoteles h
+         INNER JOIN pueblos p ON p.id = h.pueblo_id
+         WHERE h.id = ?
+         LIMIT 1'
     );
     $stmt->execute([$hotelId]);
     $hotel = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -105,6 +115,86 @@ function obtener_hotel_reglas(PDO $pdo, int $hotelId): array
     }
 
     return $hotel;
+}
+
+function seleccionar_hotel_sugerido(PDO $pdo, int $puebloId, string $nivel): array
+{
+    $orden = $nivel === 'premium' ? 'DESC' : 'ASC';
+    $stmt = $pdo->prepare(
+        'SELECT h.id, h.pueblo_id, h.nombre, h.precio_noche, p.nombre AS pueblo
+         FROM hoteles h
+         INNER JOIN pueblos p ON p.id = h.pueblo_id
+         WHERE h.pueblo_id = ?
+         ORDER BY h.precio_noche ' . $orden . ', h.id ASC'
+    );
+    $stmt->execute([$puebloId]);
+    $hoteles = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    if (!$hoteles) {
+        throw new InvalidArgumentException('No hay hoteles disponibles en este pueblo.');
+    }
+
+    if ($nivel === 'economico') {
+        return $hoteles[0];
+    }
+    if ($nivel === 'premium') {
+        return $hoteles[0];
+    }
+
+    $indiceMedio = (int) floor((count($hoteles) - 1) / 2);
+    return $hoteles[$indiceMedio];
+}
+
+function seleccionar_restaurante_sugerido(PDO $pdo, int $puebloId): ?array
+{
+    $stmt = $pdo->prepare(
+        'SELECT r.id, r.nombre, r.descripcion
+         FROM restaurantes r
+         INNER JOIN pueblos p
+           ON r.pueblo COLLATE utf8mb4_unicode_ci = p.nombre COLLATE utf8mb4_unicode_ci
+         WHERE p.id = ? AND r.activo = 1
+         ORDER BY r.orden ASC, r.id ASC
+         LIMIT 1'
+    );
+    $stmt->execute([$puebloId]);
+    $restaurante = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    if (!$restaurante) {
+        return null;
+    }
+
+    return [
+        'id' => (int) $restaurante['id'],
+        'nombre' => $restaurante['nombre'],
+        'especialidad' => $restaurante['descripcion'] ?? '',
+    ];
+}
+
+function seleccionar_guia_sugerido(PDO $pdo, int $puebloId): ?array
+{
+    $stmt = $pdo->prepare(
+        'SELECT id, nombre, precio_aprox, actividades
+         FROM guias
+         WHERE pueblo_id = ?
+           AND activo = 1
+           AND consentimiento_datos = 1
+           AND precio_aprox IS NOT NULL
+         ORDER BY precio_aprox ASC, id ASC
+         LIMIT 1'
+    );
+    $stmt->execute([$puebloId]);
+    $guia = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    if (!$guia) {
+        return null;
+    }
+
+    return [
+        'id' => (int) $guia['id'],
+        'nombre' => $guia['nombre'],
+        'precio_aprox' => (float) $guia['precio_aprox'],
+        'actividades' => $guia['actividades'] ?? '',
+    ];
 }
 
 function desglose_hospedaje(array $hotel, int $noches, int $huespedes): array
@@ -153,26 +243,19 @@ function calcular_viaje(
         throw new InvalidArgumentException('El nivel de alimentación no es válido.');
     }
 
-    $hotel = obtener_hotel_reglas($pdo, $hotel_id);
-    $puebloId = (int) $hotel['pueblo_id'];
-    if (!isset(TARIFA_COMIDA[$puebloId][$nivel])) {
-        throw new InvalidArgumentException('No hay una tarifa de comida para este pueblo.');
-    }
-
+    $hotelBase = obtener_hotel_reglas($pdo, $hotel_id);
+    $puebloId = (int) $hotelBase['pueblo_id'];
+    $hotel = seleccionar_hotel_sugerido($pdo, $puebloId, $nivel);
     $noches = $dias - 1;
     $hospedaje = desglose_hospedaje($hotel, $noches, $huespedes);
-    $comida = round($dias * $huespedes * TARIFA_COMIDA[$puebloId][$nivel], 2);
+    $tarifaComida = RANGOS_ALIMENTACION[$nivel]['tarifa'];
+    $comida = round($dias * $huespedes * $tarifaComida, 2);
 
-    $stmt = $pdo->prepare(
-        'SELECT MIN(precio_aprox)
-         FROM guias
-         WHERE pueblo_id = ? AND activo = 1 AND consentimiento_datos = 1'
-    );
-    $stmt->execute([$puebloId]);
-    $precioGuia = $stmt->fetchColumn();
-    $guiaDisponible = $precioGuia !== false && $precioGuia !== null;
+    $restauranteSugerido = seleccionar_restaurante_sugerido($pdo, $puebloId);
+    $guiaSugerido = seleccionar_guia_sugerido($pdo, $puebloId);
+    $guiaDisponible = $guiaSugerido !== null;
     $guia = $con_guia && $guiaDisponible
-        ? round(RECORRIDOS_GUIA * (float) $precioGuia, 2)
+        ? round(RECORRIDOS_GUIA * $guiaSugerido['precio_aprox'], 2)
         : 0;
 
     return [
@@ -181,8 +264,17 @@ function calcular_viaje(
         'habitaciones' => $hospedaje['habitaciones'],
         'hospedaje' => $hospedaje['hospedaje'],
         'comida' => $comida,
+        'rango_alimentacion' => RANGOS_ALIMENTACION[$nivel]['rango'],
         'guia' => $guia,
         'guia_disponible' => $guiaDisponible,
+        'hotel_sugerido' => [
+            'id' => (int) $hotel['id'],
+            'nombre' => $hotel['nombre'],
+            'precio_noche' => (float) $hotel['precio_noche'],
+            'pueblo' => $hotel['pueblo'],
+        ],
+        'restaurante_sugerido' => $restauranteSugerido,
+        'guia_sugerido' => $guiaSugerido,
         'total' => round($hospedaje['hospedaje'] + $comida + $guia, 2),
     ];
 }

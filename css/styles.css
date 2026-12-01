@@ -489,6 +489,17 @@ fieldset > legend { margin-bottom: var(--espacio-2); font-size: var(--tam-etique
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--espacio-3); }
 .completo { grid-column: 1 / -1; }
 .resumen { background: var(--beige); padding: var(--espacio-3) var(--espacio-4); border-radius: var(--radio-control); font-weight: 700; }
+#cotizador-resumen { background: transparent; padding: 0; font-weight: 400; }
+.cotizador-resumen__tarjetas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--espacio-3); }
+.cotizador-resumen__tarjeta .card-cuerpo { padding: var(--espacio-4); }
+.cotizador-resumen__tarjeta h3 { overflow-wrap: anywhere; }
+.cotizador-resumen__subtotal { margin-top: auto; font-weight: 800; color: var(--verde); }
+.cotizador-resumen__total {
+  display: flex; justify-content: space-between; align-items: center; gap: var(--espacio-3);
+  margin-top: var(--espacio-3); padding: var(--espacio-4) var(--espacio-5);
+  background: var(--verde); color: #fff; border-radius: var(--radio-control);
+}
+.cotizador-resumen__total strong { font-size: 1.4rem; }
 .info-lista { list-style: none; display: grid; gap: var(--espacio-2); margin: var(--espacio-2) 0 var(--espacio-5); font-weight: 600; }
 .centrado { text-align: center; }
 .estrellas-input { display: flex; justify-content: center; gap: .3rem; margin: .5rem 0 .2rem; }
@@ -508,10 +519,17 @@ fieldset > legend { margin-bottom: var(--espacio-2); font-size: var(--tam-etique
   transform: translate(-50%, 200%);
   background: var(--verde); color: #fff; font-weight: 700;
   padding: var(--espacio-3) var(--espacio-5); border-radius: var(--radio-control);
-  box-shadow: var(--sombra-elevada);
+  box-shadow: var(--sombra-elevada); max-width: 92vw; text-align: center;
   transition: transform .35s ease;
 }
 .toast.visible { transform: translate(-50%, 0); }
+.toast-enlace { color: inherit; text-decoration: underline; text-underline-offset: .15em; }
+@media (max-width: 900px) {
+  .cotizador-resumen__tarjetas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .cotizador-resumen__tarjetas { grid-template-columns: 1fr; }
+}
 
 /* ---------- Animaciones ---------- */
 @keyframes subir    { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }

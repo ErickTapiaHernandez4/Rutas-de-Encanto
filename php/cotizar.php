@@ -103,13 +103,14 @@ try {
         $nivel,
         $guiaRaw === 'si'
     );
+    $hotelSugerido = $viaje['hotel_sugerido'];
 
     responder_cotizacion(200, [
         'ok' => true,
-        'hotel_id' => (int) $hotel['id'],
-        'hotel' => $hotel['nombre'],
+        'hotel_id' => $hotelSugerido['id'],
+        'hotel' => $hotelSugerido['nombre'],
         'pueblo_id' => (int) $hotel['pueblo_id'],
-        'pueblo' => $hotel['pueblo'],
+        'pueblo' => $hotelSugerido['pueblo'],
         'dias' => $dias,
         'huespedes' => $huespedes,
     ] + $viaje);

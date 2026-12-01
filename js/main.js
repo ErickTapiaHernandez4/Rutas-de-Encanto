@@ -349,6 +349,14 @@ window.fotoVacia = function (img) {
     } catch (e) {}
 
     AlbaAviso(`✅ Reservación ${d.folio} confirmada`);
+    const aviso = document.getElementById('toast');
+    if (aviso) {
+      const enlace = document.createElement('a');
+      enlace.href = 'mis-viajes.html';
+      enlace.className = 'toast-enlace';
+      enlace.textContent = 'Ver en Mis viajes';
+      aviso.append(document.createTextNode(' '), enlace);
+    }
   }
 
   /* ---- Reservar hospedaje ---- */
@@ -479,6 +487,11 @@ window.fotoVacia = function (img) {
           } catch (error) {
             contenido.textContent =
               `Tu reservación quedó guardada con el folio ${d.folio}. No se pudo generar el código QR; revisa tu conexión.`;
+            const enlace = document.createElement('a');
+            enlace.href = 'mis-viajes.html';
+            enlace.className = 'btn';
+            enlace.textContent = 'Ver en Mis viajes';
+            contenido.append(document.createElement('br'), enlace);
           }
           return;
         }

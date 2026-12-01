@@ -89,6 +89,7 @@
     const huespedes = Number.isInteger(Number(pre.huespedes)) && Number(pre.huespedes) >= 1 && Number(pre.huespedes) <= 10
       ? Number(pre.huespedes)
       : 2;
+    const nivel = ['economico', 'medio', 'premium'].includes(pre.nivel) ? pre.nivel : 'medio';
     const llegada = /^\d{4}-\d{2}-\d{2}$/.test(pre.llegada || '') ? pre.llegada : '';
     const salida = /^\d{4}-\d{2}-\d{2}$/.test(pre.salida || '') ? pre.salida : '';
     AlbaModal.abrir(`
@@ -143,7 +144,7 @@
             hotel_id: h.id,
             dias: n + 1,
             huespedes: form.elements.huespedes.value,
-            nivel: 'medio',
+            nivel,
             guia: 'no'
           });
           if (version !== versionCotizacion) return;
@@ -162,7 +163,8 @@
           hotel_id: Number(h.id),
           llegada: form.elements.llegada.value,
           salida: form.elements.salida.value,
-          huespedes: Number(form.elements.huespedes.value)
+          huespedes: Number(form.elements.huespedes.value),
+          nivel
         }));
       } catch (error) {
         resumen.textContent = 'No se pudo guardar tu selección en esta pestaña. Inténtalo de nuevo.';
@@ -239,8 +241,14 @@
         try {
           mostrarQR(d);
         } catch (error) {
-          document.getElementById('modal-contenido').textContent =
+          const contenidoModal = document.getElementById('modal-contenido');
+          contenidoModal.textContent =
             `Tu reservación quedó guardada con el folio ${d.folio}. No se pudo generar el código QR; revisa tu conexión.`;
+          const enlace = document.createElement('a');
+          enlace.href = 'mis-viajes.html';
+          enlace.className = 'btn';
+          enlace.textContent = 'Ver en Mis viajes';
+          contenidoModal.append(document.createElement('br'), enlace);
         }
       } catch (error) {
         resumen.textContent = 'No se pudo conectar con el servidor. Inténtalo de nuevo.';
@@ -269,7 +277,7 @@
         hotel_id: borrador.hotel_id,
         dias: noches + 1,
         huespedes,
-        nivel: 'medio',
+        nivel: borrador.nivel || 'medio',
         guia: 'no'
       });
       hotel = {
@@ -325,25 +333,68 @@
 
     function pintarCotizacion(cotizacion) {
       campoResumen.replaceChildren();
-      const lista = document.createElement('ul');
-      lista.className = 'info-lista';
-      [
-        `Hospedaje (${cotizacion.noches} noche${cotizacion.noches === 1 ? '' : 's'}, ${cotizacion.habitaciones} habitación${cotizacion.habitaciones === 1 ? '' : 'es'} × ${dinero(cotizacion.precio_noche)}): ${dinero(cotizacion.hospedaje)}`,
-        `Alimentación: ${dinero(cotizacion.comida)}`,
-        `Guía opcional: ${dinero(cotizacion.guia)}`,
-        `Presupuesto estimado: ${dinero(cotizacion.total)}`
-      ].forEach((linea, index) => {
-        const item = document.createElement('li');
-        if (index === 3) item.className = 'card-tipo';
-        item.textContent = linea;
-        lista.append(item);
-      });
-      campoResumen.append(lista);
-      if (!cotizacion.guia_disponible) {
-        const aviso = document.createElement('p');
-        aviso.textContent = 'Aún no hay guías aprobados en este pueblo';
-        campoResumen.append(aviso);
+      const hotel = cotizacion.hotel_sugerido;
+      const restaurante = cotizacion.restaurante_sugerido;
+      const guia = cotizacion.guia_sugerido;
+      const guiaTitulo = campoGuia.value !== 'si'
+        ? 'No solicitaste guía'
+        : (guia ? guia.nombre : 'Aún no hay guías aprobados en este pueblo');
+      const guiaDetalle = campoGuia.value !== 'si'
+        ? 'No se agregó costo de guía.'
+        : (guia ? guia.actividades : 'No se agregó costo porque no hay guía disponible.');
+      const tarjetas = document.createElement('div');
+      tarjetas.className = 'cotizador-resumen__tarjetas';
+
+      function crearTarjeta(etiqueta, titulo, descripcion, subtotal) {
+        const tarjeta = document.createElement('article');
+        tarjeta.className = 'card cotizador-resumen__tarjeta';
+        const cuerpo = document.createElement('div');
+        cuerpo.className = 'card-cuerpo';
+        const tipo = document.createElement('span');
+        tipo.className = 'card-tipo';
+        tipo.textContent = etiqueta;
+        const encabezado = document.createElement('h3');
+        encabezado.textContent = titulo;
+        const detalle = document.createElement('p');
+        detalle.className = 'card-desc';
+        detalle.textContent = descripcion;
+        const total = document.createElement('p');
+        total.className = 'cotizador-resumen__subtotal';
+        total.textContent = `Subtotal: ${dinero(subtotal)}`;
+        cuerpo.append(tipo, encabezado, detalle, total);
+        tarjeta.append(cuerpo);
+        return tarjeta;
       }
+
+      tarjetas.append(
+        crearTarjeta(
+          '🛏️ HOSPEDAJE SUGERIDO',
+          hotel.nombre,
+          `${cotizacion.habitaciones} habitación${cotizacion.habitaciones === 1 ? '' : 'es'} × ${cotizacion.noches} noche${cotizacion.noches === 1 ? '' : 's'} × ${dinero(hotel.precio_noche)} / noche`,
+          cotizacion.hospedaje
+        ),
+        crearTarjeta(
+          '🍽️ RESTAURANTE RECOMENDADO',
+          restaurante ? restaurante.nombre : 'Pronto agregaremos restaurantes en este pueblo',
+          `${restaurante ? restaurante.especialidad : 'Aún no hay un restaurante sugerido.'} Alimentación: ${cotizacion.rango_alimentacion}.`,
+          cotizacion.comida
+        ),
+        crearTarjeta(
+          '🧭 GUÍA ASIGNADO',
+          guiaTitulo,
+          guiaDetalle,
+          cotizacion.guia
+        )
+      );
+
+      const total = document.createElement('div');
+      total.className = 'cotizador-resumen__total';
+      const etiquetaTotal = document.createElement('span');
+      etiquetaTotal.textContent = 'Total estimado';
+      const valorTotal = document.createElement('strong');
+      valorTotal.textContent = dinero(cotizacion.total);
+      total.append(etiquetaTotal, valorTotal);
+      campoResumen.append(tarjetas, total);
     }
 
     let temporizadorCotizador;
@@ -387,16 +438,18 @@
         const cotizacion = await solicitarCotizacion(parametros);
         if (version !== versionCotizador) return;
         pintarCotizacion(cotizacion);
+        const hotel = cotizacion.hotel_sugerido;
         const fechaSalida = new Date(campoLlegada.value + 'T12:00:00');
         fechaSalida.setDate(fechaSalida.getDate() + cotizacion.noches);
         abrirReserva({
-          id: String(cotizacion.hotel_id),
-          nombre: cotizacion.hotel,
-          lugar: cotizacion.pueblo
+          id: String(hotel.id),
+          nombre: hotel.nombre,
+          lugar: hotel.pueblo
         }, {
           llegada: campoLlegada.value,
           salida: formatoISO(fechaSalida),
-          huespedes: cotizacion.huespedes
+          huespedes: cotizacion.huespedes,
+          nivel: parametros.nivel
         });
       } catch (error) {
         campoResumen.textContent = mensajeCotizacion(error);
@@ -448,5 +501,13 @@
     } catch (e) {}
 
     AlbaAviso(`✅ Reservación ${d.folio} confirmada`);
+    const aviso = document.getElementById('toast');
+    if (aviso) {
+      const enlace = document.createElement('a');
+      enlace.href = 'mis-viajes.html';
+      enlace.className = 'toast-enlace';
+      enlace.textContent = 'Ver en Mis viajes';
+      aviso.append(document.createTextNode(' '), enlace);
+    }
   }
 })();

@@ -2,7 +2,7 @@
 require __DIR__ . '/auth.php';
 require __DIR__ . '/conexion.php';
 
-$volverPermitidos = ['index.html', 'hospedaje.html', 'restaurantes.html', 'guia.html', 'planificar.html', 'panel_guia.php', 'admin_guias.php', 'verificar.php'];
+$volverPermitidos = ['index.html', 'hospedaje.html', 'restaurantes.html', 'guia.html', 'planificar.html', 'mis-viajes.html', 'panel_guia.php', 'admin_guias.php', 'verificar.php'];
 $volver = in_array($_GET['volver'] ?? '', $volverPermitidos, true) ? $_GET['volver'] : '';
 $erroresCampo = [];
 $correo = '';

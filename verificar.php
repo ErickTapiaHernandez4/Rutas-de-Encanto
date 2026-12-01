@@ -29,6 +29,7 @@ requerir_permiso('validar_checkin');
         <a href="hospedaje.html">Hospedaje</a>
         <a href="restaurantes.html">Restaurantes</a>
         <a href="guia.html">Guías</a>
+        <a href="mis-viajes.html" data-rol="turista" hidden>Mis viajes</a>
         <a href="php/panel_guia.php" data-rol="guia" hidden>Mi perfil de guía</a>
         <a href="verificar.php" class="activo" data-rol="recepcion" hidden>Verificar QR</a>
         <a href="php/admin_guias.php" data-rol="admin" hidden>Administración</a>
