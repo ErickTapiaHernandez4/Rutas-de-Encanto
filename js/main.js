@@ -183,7 +183,7 @@ window.fotoVacia = function (img) {
         <span class="card-tipo">🍽️ Restaurante</span>
         <h3>${esc(restaurante.nombre)}</h3>
         ${restaurante.descripcion ? `<p class="card-desc">${esc(restaurante.descripcion)}</p>` : ''}
-        <a class="btn btn-bloque card-accion-final" href="restaurantes.html">Ver restaurantes</a>
+        <a class="btn btn-bloque card-accion-final" href="restaurantes.html">Ver restaurante</a>
       </div>`;
   }
 
@@ -252,11 +252,73 @@ window.fotoVacia = function (img) {
   modal.addEventListener('click', e => { if (e.target === modal || e.target.closest('[data-cerrar]')) cerrarModal(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) cerrarModal(); });
 
-  const toast = document.getElementById('toast');
-  function aviso(texto) {
-    toast.textContent = texto;
-    toast.classList.add('visible');
-    setTimeout(() => toast.classList.remove('visible'), 3200);
+  const SECRETO = 'rutas-de-encanto-2026';
+  const fecha = s => new Date(s + 'T12:00').toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
+
+  function firmar(d) {
+    const texto = [d.folio, d.hotel, d.nombre, d.telefono, d.llegada, d.salida, d.huespedes, d.total, d.necesidades, SECRETO].join('|');
+    let h = 5381;
+    for (let i = 0; i < texto.length; i++) h = ((h << 5) + h + texto.charCodeAt(i)) >>> 0;
+    return h.toString(16).toUpperCase();
+  }
+
+  function dibujarQR(texto, escala = 6) {
+    const qr = qrcode(0, 'M');
+    qr.addData(texto);
+    qr.make();
+    const n = qr.getModuleCount(), margen = 4;
+    const c = document.createElement('canvas');
+    c.width = c.height = (n + margen * 2) * escala;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.fillStyle = '#2F3A22';
+    for (let f = 0; f < n; f++)
+      for (let k = 0; k < n; k++)
+        if (qr.isDark(f, k)) ctx.fillRect((k + margen) * escala, (f + margen) * escala, escala, escala);
+    return c;
+  }
+
+  function mostrarQR(d) {
+    contenido.innerHTML = `
+      <div class="centrado">
+        <div class="exito-icono" aria-hidden="true">✅</div>
+        <h3>¡Reservación lista, ${esc(d.nombre.split(' ')[0])}!</h3>
+        <p class="modal-sub">Presenta este código QR al llegar. El encargado lo escaneará para verificar tus datos.</p>
+        <div class="qr-caja" id="qr" role="img" aria-label="Código QR de la reservación ${esc(d.folio)}"></div>
+        <p class="qr-folio">Folio: <strong>${esc(d.folio)}</strong></p>
+      </div>
+      <ul class="info-lista">
+        <li>🏡 ${esc(d.hotel)}</li>
+        <li>📅 ${fecha(d.llegada)} → ${fecha(d.salida)} (${d.noches} noche${d.noches > 1 ? 's' : ''})</li>
+        <li>👥 ${d.huespedes} huésped${d.huespedes > 1 ? 'es' : ''}</li>
+        <li>💲 Total: ${dinero(d.total)}</li>
+        ${d.necesidades ? `<li>♿ ${esc(d.necesidades)}</li>` : ''}
+      </ul>
+      <div class="dos-botones">
+        <button class="btn" id="qr-descargar">⬇️ Descargar QR</button>
+        <button class="btn-secundario" onclick="window.print()">🖨️ Imprimir</button>
+      </div>`;
+
+    const textoQR = JSON.stringify(d).replace(/[\u0080-\uffff]/g,
+      c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+    const lienzo = dibujarQR(textoQR);
+    document.getElementById('qr').append(lienzo);
+
+    document.getElementById('qr-descargar').addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.href = lienzo.toDataURL('image/png');
+      a.download = `reservacion-${d.folio}.png`;
+      a.click();
+    });
+
+    try {
+      const lista = JSON.parse(localStorage.getItem('albaGuia_reservas')) || [];
+      lista.push(d);
+      localStorage.setItem('albaGuia_reservas', JSON.stringify(lista));
+    } catch (e) {}
+
+    AlbaAviso(`✅ Reservación ${d.folio} confirmada`);
   }
 
   /* ---- Reservar hospedaje ---- */
@@ -352,8 +414,27 @@ window.fotoVacia = function (img) {
         if (respuesta.status === 201) {
           guardada = true;
           sessionStorage.removeItem('rde_borrador');
-          cerrarModal();
-          aviso('✅ Reservación confirmada en ' + h.nombre + ' por ' + n + ' noche' + (n > 1 ? 's' : '') + '.');
+          const d = {
+            app: 'AlbaGuia',
+            folio: 'RDE-' + resultado.reservacion_id,
+            hotel: h.nombre,
+            lugar: p.nombre + ', Hidalgo',
+            nombre: resultado.nombre,
+            telefono: form.telefono.value.trim(),
+            llegada: form.llegada.value,
+            salida: form.salida.value,
+            huespedes: Number(form.huespedes.value),
+            noches: n,
+            total: n * h.precio,
+            necesidades: ''
+          };
+          d.firma = firmar(d);
+          try {
+            mostrarQR(d);
+          } catch (error) {
+            contenido.textContent =
+              `Tu reservación quedó guardada con el folio ${d.folio}. No se pudo generar el código QR; revisa tu conexión.`;
+          }
           return;
         }
         resumen.textContent = resultado.error || 'No se pudo completar la reservación.';
