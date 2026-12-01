@@ -142,7 +142,7 @@
               ${s.platillos.map(p => `
                 <li>
                   <div><strong>${esc(p.platillo)}</strong>${p.descripcion ? `<small>${esc(p.descripcion)}</small>` : ''}</div>
-                  ${p.precio !== null ? `<span class="rest-precio">${dinero(p.precio)}</span>` : ''}
+                  ${p.precio != null ? `<span class="rest-precio">${dinero(p.precio)}</span>` : ''}
                 </li>`).join('')}
             </ul>
           </div>`).join('')

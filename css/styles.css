@@ -80,6 +80,7 @@ h3 { font-size: var(--tam-h3); }
 .logo { display: flex; align-items: center; gap: .6rem; font-size: 1.8rem; font-weight: 700; }
 .logo svg { width: 40px; height: 40px; color: var(--crema); }
 .nav { display: flex; align-items: center; gap: 1.8rem; }
+.logo, .nav a, .menu-btn { white-space: nowrap; }
 .nav a:not(.btn) { font-weight: 700; padding: .2rem 0; border-bottom: 2px solid transparent; transition: border-color .2s; }
 .nav a:not(.btn):hover, .nav a.activo { border-color: var(--crema); }
 .menu-btn { display: none; background: none; border: 0; color: inherit; cursor: pointer; }
@@ -255,8 +256,17 @@ h3 { font-size: var(--tam-h3); }
   text-align: center; color: var(--terracota); letter-spacing: .5rem; margin: 2.5rem 0 1rem; font-size: 1.1rem;
 }
 
+@media (min-width: 1100px) and (max-width: 1280px) {
+  .header .contenedor { gap: .5rem; }
+  .logo { gap: .4rem; font-size: 1.55rem; }
+  .logo svg { width: 34px; height: 34px; }
+  .nav { gap: .7rem; }
+  .nav a:not(.btn) { padding: .15rem 0; }
+  .nav .btn { padding: .5rem .65rem; }
+}
+
 /* ---------- Responsivo (celular / tablet) ---------- */
-@media (max-width: 900px) {
+@media (max-width: 1099px) {
   .menu-btn { display: block; }
   .nav {
     position: absolute; top: 100%; left: 0; right: 0; background: var(--olivo);
@@ -266,6 +276,8 @@ h3 { font-size: var(--tam-h3); }
   .nav.abierto { display: flex; }
   .nav a:not(.btn) { padding: .8rem 0; border-bottom: 1px solid rgba(255,255,255,.15); }
   .nav .btn { margin-top: .8rem; }
+}
+@media (max-width: 900px) {
   .servicios-caja { grid-template-columns: 1fr; }
   .servicio + .servicio { border-left: 0; border-top: 1px solid var(--borde); }
   .contador { margin-left: 0; width: 100%; }

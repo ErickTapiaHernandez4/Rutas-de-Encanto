@@ -33,10 +33,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $erroresCampo['correo'] = 'Escribe un correo válido de hasta 150 caracteres.';
     }
     $longitudPassword = mb_strlen($password, 'UTF-8');
-    if ($longitudPassword < 8 || $longitudPassword > 72
+    if ($longitudPassword < 8 || strlen($password) > 72
         || preg_match('/\p{L}/u', $password) !== 1
         || preg_match('/[0-9]/', $password) !== 1) {
-        $erroresCampo['password'] = 'Usa de 8 a 72 caracteres, con al menos una letra y un número.';
+        $erroresCampo['password'] = 'Usa al menos 8 caracteres y un máximo de 72 bytes, con al menos una letra y un número.';
     }
     if ($repetirPassword !== $password) {
         $erroresCampo['repetir_password'] = 'Las contraseñas no coinciden.';
@@ -118,7 +118,7 @@ $nav_href = 'login.php' . ($volver !== '' ? '?volver=' . rawurlencode($volver) :
                     <div class="campo">
                         <label for="password">Contraseña</label>
                         <input id="password" type="password" name="password" placeholder="Crea una contraseña" minlength="8" maxlength="144" autocomplete="new-password" data-validacion="password" required aria-describedby="ayuda-password<?= isset($erroresCampo['password']) ? ' password-error' : '' ?>">
-                        <small class="ayuda" id="ayuda-password">Mínimo 8 y máximo 72 caracteres, con al menos una letra y un número.</small>
+                        <small class="ayuda" id="ayuda-password">Mínimo 8 caracteres y máximo 72 bytes, con al menos una letra y un número.</small>
                         <?php if (isset($erroresCampo['password'])): ?>
                             <small class="error-campo" id="password-error" role="alert"><?= htmlspecialchars($erroresCampo['password'], ENT_QUOTES, 'UTF-8') ?></small>
                         <?php endif; ?>

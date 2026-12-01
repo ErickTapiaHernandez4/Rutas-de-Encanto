@@ -26,6 +26,7 @@
   }
 
   function formatoPrecio(valor) {
+    if (valor == null || String(valor).trim() === '') return 'Consultar';
     const precio = Number(valor);
     return Number.isFinite(precio) && precio >= 0
       ? new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 }).format(precio)
@@ -204,7 +205,7 @@
     const correo = texto(guia.correo);
     if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
       const enlaceCorreo = document.createElement('a');
-      enlaceCorreo.className = 'btn btn-secundario';
+      enlaceCorreo.className = 'btn-secundario';
       enlaceCorreo.href = 'mailto:' + correo;
       enlaceCorreo.textContent = 'Correo: ' + correo;
       botones.append(enlaceCorreo);

@@ -80,9 +80,9 @@
           }
           break;
         case 'password':
-          if (longitud(campo.value) < 8 || longitud(campo.value) > 72
+          if (longitud(campo.value) < 8 || new TextEncoder().encode(campo.value).length > 72
             || !/\p{L}/u.test(campo.value) || !/[0-9]/.test(campo.value)) {
-            mensaje = 'Usa de 8 a 72 caracteres, con al menos una letra y un número.';
+            mensaje = 'Usa al menos 8 caracteres y un máximo de 72 bytes, con al menos una letra y un número.';
           }
           break;
         case 'password-login':
@@ -207,6 +207,15 @@
   document.addEventListener('input', evento => {
     const campo = evento.target;
     if (!(campo instanceof HTMLElement)) return;
+    if (campo.dataset.validacion === 'telefono') {
+      const posicion = campo.selectionStart;
+      const valor = campo.value;
+      campo.value = valor.replace(/\D/g, '');
+      if (posicion !== null) {
+        const nuevaPosicion = valor.slice(0, posicion).replace(/\D/g, '').length;
+        campo.setSelectionRange(nuevaPosicion, nuevaPosicion);
+      }
+    }
     if (campo.dataset.contadorCaracteres) actualizarContador(campo);
     if (campo.getAttribute('aria-invalid') === 'true') validarCampo(campo);
     if (campo.name === 'password' && campo.form) {

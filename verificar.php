@@ -29,8 +29,9 @@ requerir_permiso('validar_checkin');
         <a href="hospedaje.html">Hospedaje</a>
         <a href="restaurantes.html">Restaurantes</a>
         <a href="guia.html">Guías</a>
-        <a href="php/panel_guia.php" data-rol="guia,admin" hidden>Mi perfil de guía</a>
-        <a href="verificar.php" class="activo" data-rol="recepcion,admin" hidden>Verificar QR</a>
+        <a href="php/panel_guia.php" data-rol="guia" hidden>Mi perfil de guía</a>
+        <a href="verificar.php" class="activo" data-rol="recepcion" hidden>Verificar QR</a>
+        <a href="php/admin_guias.php" data-rol="admin" hidden>Administración</a>
         <a href="planificar.html" class="btn">Planifica tu viaje</a>
         <a id="btn-sesion" href="php/login.php" class="btn">Iniciar sesión</a>
       </nav>
@@ -77,8 +78,7 @@ requerir_permiso('validar_checkin');
       <span>Rutas de Encanto • Turismo responsable en Hidalgo</span>
       <div class="footer-links">
         <span>© 2026 Rutas de Encanto</span>
-        <a href="#">Ayuda</a>
-        <a href="#">Contacto</a>
+        <a href="aviso-privacidad.html">Aviso de privacidad</a>
       </div>
     </div>
   </footer>

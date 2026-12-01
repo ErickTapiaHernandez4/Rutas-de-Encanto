@@ -269,7 +269,8 @@
       const nivel = cotizador.elements.nivel.value;
       const tarifa = tarifasViaje[hotelId];
       const precioNoche = window.RDE_PRECIOS_HOTELES[hotelId];
-      if (!tarifa || !precioNoche || !Number.isInteger(dias) || dias < 2 ||
+      if (!tarifa || !precioNoche || !Number.isInteger(dias) || dias < 2 || dias > 31 ||
+          !Number.isInteger(huespedes) || huespedes < 1 || huespedes > 10 ||
           !campoLlegada.value || campoLlegada.value < formatoISO(hoyDate)) {
         campoResumen.textContent = 'Elige el destino, la duración y la fecha de llegada para calcular el presupuesto.';
         return null;

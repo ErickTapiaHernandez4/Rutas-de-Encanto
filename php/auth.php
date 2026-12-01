@@ -2,6 +2,25 @@
 // Incluir este archivo al INICIO de cualquier página PHP que use sesión o permisos.
 // Reemplaza a session_start().
 
+$cfg = require __DIR__ . '/config.php';
+$debug = $cfg['debug'] ?? false;
+if (!$debug) {
+    ini_set('display_errors', '0');
+}
+
+set_exception_handler(static function (Throwable $exception) use ($debug): void {
+    error_log((string) $exception);
+    http_response_code(500);
+    if ($debug) {
+        echo '<pre>' . htmlspecialchars((string) $exception, ENT_QUOTES, 'UTF-8') . '</pre>';
+        return;
+    }
+    if (!headers_sent()) {
+        header('Content-Type: text/plain; charset=utf-8');
+    }
+    echo 'Ocurrió un error inesperado. Inténtalo de nuevo más tarde.';
+});
+
 if (session_status() === PHP_SESSION_NONE) {
     session_set_cookie_params([
         'httponly' => true,      // JS no puede leer la cookie de sesión

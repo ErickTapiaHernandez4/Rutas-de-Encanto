@@ -19,12 +19,15 @@
       <button class="menu-btn" aria-label="Abrir menú">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
       </button>
-      <nav class="nav">
+      <nav class="nav" aria-label="Principal">
         <a href="index.html">Inicio</a>
         <a href="hospedaje.html">Hospedaje</a>
         <a href="restaurantes.html">Restaurantes</a>
         <a href="guia.html">Guías</a>
-        <a href="php/panel_guia.php" data-rol="guia,admin" hidden>Mi perfil de guía</a>
+        <a href="php/panel_guia.php" data-rol="guia" hidden>Mi perfil de guía</a>
+        <a href="verificar.php" data-rol="recepcion" hidden>Verificar QR</a>
+        <a href="php/admin_guias.php" data-rol="admin" hidden>Administración</a>
+        <a href="planificar.html" class="btn">Planifica tu viaje</a>
         <a id="btn-sesion" class="btn" href="php/login.php">Iniciar sesión</a>
       </nav>
     </div>
@@ -50,6 +53,15 @@
       </article>
     </div>
   </main>
+  <footer class="footer">
+    <div class="contenedor">
+      <span>Rutas de Encanto • Turismo responsable en Hidalgo</span>
+      <div class="footer-links">
+        <span>© 2026 Rutas de Encanto</span>
+        <a href="aviso-privacidad.html">Aviso de privacidad</a>
+      </div>
+    </div>
+  </footer>
   <script src="js/main.js"></script>
   <script src="js/accesibilidad.js"></script>
   <script src="js/sesion.js" data-base=""></script>
