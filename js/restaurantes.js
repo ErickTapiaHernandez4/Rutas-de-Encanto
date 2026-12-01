@@ -30,6 +30,7 @@
   let pueblo = 'todos';
 
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const urlSocial = url => typeof url === 'string' && /^https?:\/\//i.test(url) ? url : '';
   const dinero = n => '$' + Number(n).toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
   const PIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12Z"/><circle cx="12" cy="10" r="2.5"/></svg>';
 
@@ -128,8 +129,8 @@
       r.telefono && `<a class="rest-contacto" href="tel:${esc(r.telefono.replace(/\s/g, ''))}"><span aria-hidden="true">📞</span> Llamar<small>${esc(r.telefono)}</small></a>`,
       r.whatsapp && `<a class="rest-contacto" href="https://wa.me/${esc(r.whatsapp)}" target="_blank" rel="noopener"><span aria-hidden="true">💬</span> WhatsApp</a>`,
       r.correo && `<a class="rest-contacto" href="mailto:${esc(r.correo)}"><span aria-hidden="true">✉️</span> Correo<small>${esc(r.correo)}</small></a>`,
-      r.facebook && `<a class="rest-contacto" href="${esc(r.facebook)}" target="_blank" rel="noopener"><span aria-hidden="true">📘</span> Facebook</a>`,
-      r.instagram && `<a class="rest-contacto" href="${esc(r.instagram)}" target="_blank" rel="noopener"><span aria-hidden="true">📸</span> Instagram</a>`,
+      urlSocial(r.facebook) && `<a class="rest-contacto" href="${esc(urlSocial(r.facebook))}" target="_blank" rel="noopener"><span aria-hidden="true">📘</span> Facebook</a>`,
+      urlSocial(r.instagram) && `<a class="rest-contacto" href="${esc(urlSocial(r.instagram))}" target="_blank" rel="noopener"><span aria-hidden="true">📸</span> Instagram</a>`,
       `<a class="rest-contacto" href="${mapa}" target="_blank" rel="noopener"><span aria-hidden="true">🗺️</span> Cómo llegar</a>`
     ].filter(Boolean).join('');
 

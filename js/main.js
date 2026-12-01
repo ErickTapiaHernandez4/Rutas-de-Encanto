@@ -55,8 +55,8 @@ actualizarContador();
 
 
 /* =========================================================
-   PÁGINA DE INICIO: slider, explorador, reservas,
-   restaurantes y calificación de guías
+   PÁGINA DE INICIO: slider, explorador, reservas
+   y catálogos de guías y restaurantes
    ========================================================= */
 
 // Si una foto no existe, muestra el recuadro "Agrega tu foto"
@@ -81,18 +81,9 @@ window.fotoVacia = function (img) {
       imperdibles: ['Prismas Basálticos', 'Hacienda Santa María Regla', 'Peña del Aire'],
       hotel: {
         id: 1,
-        nombre: 'Cabañas Bosque de Huasca', foto: 'img/hospedaje/hotel-1.png',
-        precio: window.RDE_PRECIOS_HOTELES[1], calif: 4.8, resenas: 23, etiquetas: ['Desayuno incluido', 'Chimenea']
-      },
-      restaurante: {
-        nombre: 'Fonda La Hacienda', foto: 'img/restaurantes/restaurante-1.png',
-        especialidad: 'Trucha al ajillo y barbacoa de borrego',
-        direccion: 'Calle Principal s/n, Huasca de Ocampo',
-        distancia: 'A 5 min caminando del centro',
-        horario: 'Lunes a domingo · 8:00 – 19:00',
-        precio: '$$ (150 – 300 por persona)', telefono: '771 000 0001'
-      },
-      guia: 'lupita'
+        nombre: 'Cabañas Bosque de Huasca', foto: 'img/hospedaje/hotel-1.jpg',
+        precio: window.RDE_PRECIOS_HOTELES[1], etiquetas: ['Desayuno incluido', 'Chimenea']
+      }
     },
     chico: {
       nombre: 'Mineral del Chico',
@@ -104,17 +95,8 @@ window.fotoVacia = function (img) {
       hotel: {
         id: 2,
         nombre: 'Hotel Mina Vieja', foto: 'img/hospedaje/hotel-2.jpg',
-        precio: window.RDE_PRECIOS_HOTELES[2], calif: 4.6, resenas: 41, etiquetas: ['Vista al bosque', 'Estacionamiento']
-      },
-      restaurante: {
-        nombre: 'Cocina El Pinar', foto: 'img/restaurantes/restaurante-2.jpg',
-        especialidad: 'Truchas, quesadillas y café de olla',
-        direccion: 'Av. Corona s/n, Mineral del Chico',
-        distancia: 'A 3 min de la plaza principal',
-        horario: 'Viernes a domingo · 9:00 – 18:00',
-        precio: '$ (100 – 200 por persona)', telefono: '771 000 0002'
-      },
-      guia: 'ismael'
+        precio: window.RDE_PRECIOS_HOTELES[2], etiquetas: ['Vista al bosque', 'Estacionamiento']
+      }
     },
     real: {
       nombre: 'Real del Monte',
@@ -125,69 +107,17 @@ window.fotoVacia = function (img) {
       imperdibles: ['Mina de Acosta', 'Panteón Inglés', 'Museo del Paste'],
       hotel: {
         id: 3,
-        nombre: 'Posada Real Minera', foto: 'img/hospedaje/hotel-3.png',
-        precio: window.RDE_PRECIOS_HOTELES[3], calif: 4.9, resenas: 12, etiquetas: ['Centro histórico', 'Wi-Fi gratis']
-      },
-      restaurante: {
-        nombre: 'Pastes El Portal', foto: 'img/restaurantes/restaurante-3.jpg',
-        especialidad: 'Pastes tradicionales, de mole y dulces',
-        direccion: 'Plaza Principal, Real del Monte',
-        distancia: 'En el centro, frente a la plaza',
-        horario: 'Todos los días · 9:00 – 20:00',
-        precio: '$ (30 – 60 por paste)', telefono: '771 000 0003'
-      },
-      guia: 'carlos'
+        nombre: 'Posada Real Minera', foto: 'img/hospedaje/hotel-3.jpg',
+        precio: window.RDE_PRECIOS_HOTELES[3], etiquetas: ['Centro histórico', 'Wi-Fi gratis']
+      }
     }
   };
-
-  const GUIAS = {
-    lupita: {
-      nombre: 'Lupita Mendoza', foto: 'img/guias/guia.png', pueblo: 'Huasca de Ocampo',
-      idiomas: 'Español • English • Hñähñu', experiencia: '8 años',
-      especialidades: ['Gastronomía local', 'Haciendas', 'Leyendas'],
-      whatsapp: '527710000001',
-      base: { promedio: 4.9, total: 32 },
-      comentarios: [{ nombre: 'Andrea', estrellas: 5, texto: 'Súper amable, conoce cada rincón de Huasca.' }]
-    },
-    carlos: {
-      nombre: 'Carlos Reyes', foto: 'img/guias/carlos-reyes.png', pueblo: 'Real del Monte',
-      idiomas: 'Español • English', experiencia: '12 años',
-      especialidades: ['Historia minera', 'Mina de Acosta', 'Pastes'],
-      whatsapp: '527710000002',
-      base: { promedio: 4.8, total: 27 },
-      comentarios: [{ nombre: 'Jorge', estrellas: 5, texto: 'El recorrido por la mina fue increíble.' }]
-    },
-    ismael: {
-      nombre: 'Ismael García', foto: 'img/guias/ismael-garcia.png', pueblo: 'Mineral del Chico',
-      idiomas: 'Español • English • Francés', experiencia: '6 años',
-      especialidades: ['Senderismo', 'Escalada', 'Fotografía'],
-      whatsapp: '527710000003',
-      base: { promedio: 4.9, total: 41 },
-      comentarios: [{ nombre: 'Sofía', estrellas: 5, texto: 'Nos llevó a miradores espectaculares.' }]
-    }
-  };
-
-  /* ======= 2. CALIFICACIONES (se guardan en el navegador) ======= */
-  const CLAVE = 'albaGuia_calificaciones';
-  let guardado = {};
-  try { guardado = JSON.parse(localStorage.getItem(CLAVE)) || {}; } catch (e) {}
-  function guardar() { try { localStorage.setItem(CLAVE, JSON.stringify(guardado)); } catch (e) {} }
-
-  function datosGuia(id) {
-    const g = GUIAS[id];
-    const extra = guardado[id] || { suma: 0, total: 0, comentarios: [] };
-    const total = g.base.total + extra.total;
-    const promedio = (g.base.promedio * g.base.total + extra.suma) / total;
-    const comentarios = extra.comentarios.slice().reverse().concat(g.comentarios);
-    return { total, promedio, comentarios };
-  }
 
   /* ======= Ayudantes ======= */
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const dinero = n => '$' + n.toLocaleString('es-MX');
-  const estrellas = v => `<span class="calif-estrellas" style="--p:${(v / 5) * 100}%">★★★★★</span>`;
   const foto = (src, alt, clase, extra = '') =>
-    `<div class="${clase}">${extra}<img src="${src}" alt="${esc(alt)}" onerror="fotoVacia(this)"></div>`;
+    `<div class="${clase}">${extra}<img src="${esc(src)}" alt="${esc(alt)}" onerror="fotoVacia(this)"></div>`;
   const hoyFecha = new Date();
   hoyFecha.setMinutes(hoyFecha.getMinutes() - hoyFecha.getTimezoneOffset());
   const hoy = hoyFecha.toISOString().slice(0, 10);
@@ -224,33 +154,64 @@ window.fotoVacia = function (img) {
   const panel = document.getElementById('panel-pueblo');
   const tabs = document.querySelectorAll('.tab-pueblo');
   let puebloActual = 'huasca';
+  const catalogos = { guias: null, restaurantes: null };
+
+  function tarjetaGuia(pueblo) {
+    if (catalogos.guias === null) return '<p class="card-desc">Cargando…</p>';
+    if (catalogos.guias === false) return '<p class="card-desc">No se pudieron cargar los guías.</p>';
+    const guia = catalogos.guias.find(item => item.pueblo === pueblo.nombre);
+    if (!guia) return '<p class="card-desc">Pronto tendremos guías en este pueblo</p>';
+    return `
+      ${guia.foto ? foto(guia.foto, guia.nombre, 'foto avatar') : '<div class="foto avatar sin-foto" data-ruta="Foto próximamente"></div>'}
+      <div class="card-cuerpo card-centro">
+        <span class="card-tipo">🧭 Tu guía local</span>
+        <h3>${esc(guia.nombre)}</h3>
+        <p class="card-desc">${esc(guia.actividades || '')}</p>
+        ${guia.precio_aprox !== null ? `<p class="precio">Desde <strong>${dinero(Number(guia.precio_aprox))}</strong> por recorrido</p>` : ''}
+        <a class="btn" href="guia.html?id=${encodeURIComponent(guia.id)}">Ver guía</a>
+      </div>`;
+  }
+
+  function tarjetaRestaurante(pueblo) {
+    if (catalogos.restaurantes === null) return '<p class="card-desc">Cargando…</p>';
+    if (catalogos.restaurantes === false) return '<p class="card-desc">No se pudieron cargar los restaurantes.</p>';
+    const restaurante = catalogos.restaurantes.find(item => item.pueblo === pueblo.nombre);
+    if (!restaurante) return '<p class="card-desc">Pronto agregaremos restaurantes</p>';
+    return `
+      ${restaurante.foto ? foto(restaurante.foto, restaurante.nombre, 'foto') : '<div class="foto sin-foto" data-ruta="Foto próximamente"></div>'}
+      <div class="card-cuerpo">
+        <span class="card-tipo">🍽️ Restaurante</span>
+        <h3>${esc(restaurante.nombre)}</h3>
+        ${restaurante.descripcion ? `<p class="card-desc">${esc(restaurante.descripcion)}</p>` : ''}
+        <a class="btn btn-bloque card-accion-final" href="restaurantes.html">Ver restaurantes</a>
+      </div>`;
+  }
 
   function renderPanel(id) {
     puebloActual = id;
-    const p = PUEBLOS[id], h = p.hotel, r = p.restaurante, g = GUIAS[p.guia], dg = datosGuia(p.guia);
+    const p = PUEBLOS[id], h = p.hotel;
     tabs.forEach(t => t.classList.toggle('activo', t.dataset.pueblo === id));
     panel.innerHTML = `
       <div class="panel-intro">
         ${foto(p.foto, p.nombre, 'foto panel-foto')}
         <div class="panel-info">
           <span class="pastilla">✨ PUEBLO MÁGICO</span>
-          <h3>${p.nombre}</h3>
-          <p class="frase-pueblo">${p.frase}</p>
-          <p>${p.desc}</p>
-          <div class="datos-pueblo">${p.datos.map(d => `<span>${d}</span>`).join('')}</div>
+          <h3>${esc(p.nombre)}</h3>
+          <p class="frase-pueblo">${esc(p.frase)}</p>
+          <p>${esc(p.desc)}</p>
+          <div class="datos-pueblo">${p.datos.map(d => `<span>${esc(d)}</span>`).join('')}</div>
           <p class="imperdibles-titulo">Imperdibles:</p>
-          <ul class="imperdibles">${p.imperdibles.map(i => `<li>${i}</li>`).join('')}</ul>
+          <ul class="imperdibles">${p.imperdibles.map(i => `<li>${esc(i)}</li>`).join('')}</ul>
         </div>
       </div>
 
       <div class="panel-tarjetas">
         <article class="card">
-          ${foto(h.foto, h.nombre, 'foto', '<span class="badge">Recomendado</span>')}
+          ${foto(`img/hospedaje/hotel-${h.id}.jpg`, h.nombre, 'foto', '<span class="badge">Recomendado</span>')}
           <div class="card-cuerpo">
             <span class="card-tipo">🛏️ Dónde dormir</span>
-            <h3>${h.nombre}</h3>
-            <div class="estrellas">${estrellas(h.calif)} ${h.calif} (${h.resenas} reseñas)</div>
-            <div class="etiquetas">${h.etiquetas.map(e => `<span class="etiqueta">${e}</span>`).join('')}</div>
+            <h3>${esc(h.nombre)}</h3>
+            <div class="etiquetas">${h.etiquetas.map(e => `<span class="etiqueta">${esc(e)}</span>`).join('')}</div>
             <div class="card-pie">
               <p class="precio">desde <strong>${dinero(h.precio)}</strong> / noche</p>
               <button class="btn" data-reservar="${id}">Reservar</button>
@@ -259,66 +220,29 @@ window.fotoVacia = function (img) {
         </article>
 
         <article class="card">
-          ${foto(r.foto, r.nombre, 'foto', '<span class="badge verde">Cerca de ti</span>')}
-          <div class="card-cuerpo">
-            <span class="card-tipo">🍽️ Restaurante cercano</span>
-            <h3>${r.nombre}</h3>
-            <p class="card-desc">${r.especialidad}</p>
-            <p class="ubicacion">🚶 ${r.distancia}</p>
-            <p class="ubicacion">🕒 ${r.horario}</p>
-            <button class="btn btn-bloque card-accion-final" data-restaurante="${id}">Ver información</button>
-          </div>
+          ${tarjetaRestaurante(p)}
         </article>
 
         <article class="card">
-          ${foto(g.foto, g.nombre, 'foto avatar')}
-          <div class="card-cuerpo card-centro">
-            <span class="card-tipo">🧭 Tu guía local</span>
-            <h3>${g.nombre}</h3>
-            <div class="guia-calif">${estrellas(dg.promedio)} <strong>${dg.promedio.toFixed(1)}</strong> <span>(${dg.total} reseñas)</span></div>
-            <p class="card-desc">${g.especialidades.join(' • ')}</p>
-            <div class="dos-botones">
-              <button class="btn-secundario" data-ver-guia="${p.guia}">Ver perfil</button>
-              <button class="btn" data-calificar="${p.guia}">⭐ Calificar</button>
-            </div>
-          </div>
+          ${tarjetaGuia(p)}
         </article>
       </div>`;
     panel.classList.remove('animar'); void panel.offsetWidth; panel.classList.add('animar');
   }
   tabs.forEach(t => t.addEventListener('click', () => renderPanel(t.dataset.pueblo)));
 
-  /* ======= 5. TARJETAS DE GUÍAS ======= */
-  const listaGuias = document.getElementById('lista-guias');
-  function renderGuias() {
-    if (!listaGuias || listaGuias.dataset.api) return;
-    listaGuias.innerHTML = Object.keys(GUIAS).map(id => {
-      const g = GUIAS[id], d = datosGuia(id), c = d.comentarios[0];
-      const colores = ['terracota', 'olivo', ''];
-      return `
-        <article class="card guia-card" id="guia-${id}">
-          ${foto(g.foto, g.nombre, 'foto avatar')}
-          <div class="card-cuerpo card-centro">
-            <h3>${g.nombre}</h3>
-            <p class="guia-pueblo">📍 Guía en ${g.pueblo}</p>
-            <div class="guia-calif">${estrellas(d.promedio)} <strong>${d.promedio.toFixed(1)}</strong> <span>(${d.total} reseñas)</span></div>
-            <ul class="guia-datos">
-              <li>🌐 ${g.idiomas}</li>
-              <li>🏅 ${g.experiencia} de experiencia</li>
-              <li>✅ Guía certificado</li>
-            </ul>
-            <div class="etiquetas etiquetas-centradas">
-              ${g.especialidades.map((e, i) => `<span class="etiqueta ${colores[i] || ''}">${e}</span>`).join('')}
-            </div>
-            ${c ? `<blockquote class="guia-comentario">“${esc(c.texto)}”<span>— ${esc(c.nombre)} · ${'★'.repeat(c.estrellas)}</span></blockquote>` : ''}
-            <div class="dos-botones">
-              <button class="btn" data-calificar="${id}">⭐ Calificar</button>
-              <a class="btn-secundario" href="https://wa.me/${g.whatsapp}" target="_blank" rel="noopener">💬 Contactar</a>
-            </div>
-          </div>
-        </article>`;
-    }).join('');
+  function cargarCatalogo(url, clave, propiedad) {
+    fetch(url, { headers: { Accept: 'application/json' } })
+      .then(async respuesta => {
+        const datos = await respuesta.json();
+        if (!respuesta.ok || !datos.ok || !Array.isArray(datos[propiedad])) throw new Error('No se pudo cargar el catálogo.');
+        catalogos[clave] = datos[propiedad];
+      })
+      .catch(() => { catalogos[clave] = false; })
+      .then(() => renderPanel(puebloActual));
   }
+  cargarCatalogo('php/guias.php', 'guias', 'guias');
+  cargarCatalogo('php/restaurantes.php', 'restaurantes', 'restaurantes');
 
   /* ======= 6. VENTANA EMERGENTE ======= */
   const modal = document.getElementById('modal');
@@ -360,6 +284,7 @@ window.fotoVacia = function (img) {
 
     const form = document.getElementById('form-reserva');
     const resumen = document.getElementById('resumen');
+    const botonEnviar = form.querySelector('button[type="submit"]');
     const validarFechas = configurarFechas(form.llegada, form.salida);
     const noches = () => Math.round((new Date(form.salida.value) - new Date(form.llegada.value)) / 86400000);
     function calcular() {
@@ -393,9 +318,12 @@ window.fotoVacia = function (img) {
 
     form.addEventListener('submit', async e => {
       e.preventDefault();
+      if (botonEnviar.disabled) return;
       const errorFecha = validarFechas();
       if (errorFecha) { resumen.textContent = '⚠️ ' + errorFecha; return; }
       const n = noches();
+      botonEnviar.disabled = true;
+      let guardada = false;
       try {
         const sesion = await window.RDE_SESION;
         if (!sesion.logueado) { pedirSesion(); return; }
@@ -422,6 +350,7 @@ window.fotoVacia = function (img) {
           return;
         }
         if (respuesta.status === 201) {
+          guardada = true;
           sessionStorage.removeItem('rde_borrador');
           cerrarModal();
           aviso('✅ Reservación confirmada en ' + h.nombre + ' por ' + n + ' noche' + (n > 1 ? 's' : '') + '.');
@@ -430,98 +359,18 @@ window.fotoVacia = function (img) {
         resumen.textContent = resultado.error || 'No se pudo completar la reservación.';
       } catch (error) {
         resumen.textContent = 'No se pudo conectar con el servidor. Inténtalo de nuevo.';
+      } finally {
+        if (!guardada) botonEnviar.disabled = false;
       }
-    });
-  }
-
-  /* ---- Información del restaurante ---- */
-  function abrirRestaurante(id) {
-    const p = PUEBLOS[id], r = p.restaurante;
-    const mapa = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(r.nombre + ', ' + p.nombre + ', Hidalgo');
-    abrirModal(`
-      ${foto(r.foto, r.nombre, 'foto modal-foto')}
-      <h3>${r.nombre}</h3>
-      <p class="modal-sub">🍽️ ${r.especialidad}</p>
-      <ul class="info-lista">
-        <li>📍 ${r.direccion}</li>
-        <li>🚶 ${r.distancia}</li>
-        <li>🕒 ${r.horario}</li>
-        <li>💲 ${r.precio}</li>
-        <li>📞 ${r.telefono}</li>
-      </ul>
-      <div class="dos-botones">
-        <a class="btn" href="${mapa}" target="_blank" rel="noopener">🗺️ Cómo llegar</a>
-        <a class="btn-secundario" href="tel:${r.telefono.replace(/\s/g, '')}">📞 Llamar</a>
-      </div>`);
-  }
-
-  /* ---- Calificar a un guía ---- */
-  const textos = ['', 'Mala 😞', 'Regular 😐', 'Buena 🙂', 'Muy buena 😄', '¡Excelente! 🤩'];
-  function abrirCalificar(id) {
-    const g = GUIAS[id];
-    let valor = 0;
-    abrirModal(`
-      <div class="centrado">
-        ${foto(g.foto, g.nombre, 'foto avatar')}
-        <h3 class="mt-4">Califica a ${g.nombre}</h3>
-        <p class="modal-sub">¿Cómo fue tu experiencia en ${g.pueblo}?</p>
-      </div>
-      <form id="form-calif">
-        <div class="estrellas-input">
-          ${[1, 2, 3, 4, 5].map(n => `<button type="button" class="estrella-btn" data-valor="${n}" aria-label="${n} estrellas">★</button>`).join('')}
-        </div>
-        <p class="estrellas-texto" id="estrellas-texto">Toca las estrellas</p>
-        <div class="form-grid">
-          <div class="campo completo"><label>Tu nombre</label><input name="nombre" placeholder="Ej. Andrea" required></div>
-          <div class="campo completo"><label>Cuéntanos tu experiencia</label>
-            <textarea name="comentario" rows="3" placeholder="¿Qué fue lo que más te gustó?"></textarea></div>
-          <button class="btn btn-bloque completo" type="submit">Enviar calificación</button>
-        </div>
-      </form>`);
-
-    const form = document.getElementById('form-calif');
-    const btns = form.querySelectorAll('.estrella-btn');
-    const txt = document.getElementById('estrellas-texto');
-    const pintar = v => btns.forEach(b => b.classList.toggle('on', +b.dataset.valor <= v));
-    btns.forEach(b => {
-      b.addEventListener('mouseenter', () => pintar(+b.dataset.valor));
-      b.addEventListener('click', () => { valor = +b.dataset.valor; pintar(valor); txt.textContent = textos[valor]; });
-    });
-    form.querySelector('.estrellas-input').addEventListener('mouseleave', () => pintar(valor));
-
-    form.addEventListener('submit', e => {
-      e.preventDefault();
-      if (!valor) { txt.textContent = '⚠️ Elige de 1 a 5 estrellas'; return; }
-      const extra = guardado[id] || (guardado[id] = { suma: 0, total: 0, comentarios: [] });
-      extra.suma += valor;
-      extra.total += 1;
-      extra.comentarios.push({
-        nombre: form.nombre.value.trim(),
-        estrellas: valor,
-        texto: form.comentario.value.trim() || textos[valor]
-      });
-      guardar();
-      renderGuias();
-      renderPanel(puebloActual);
-      cerrarModal();
-      aviso(`⭐ ¡Gracias! Calificaste a ${g.nombre} con ${valor} estrella${valor > 1 ? 's' : ''}`);
     });
   }
 
   /* ======= 7. CLICS EN TODOS LOS BOTONES ======= */
   document.addEventListener('click', e => {
-    const t = e.target.closest('[data-reservar],[data-restaurante],[data-calificar],[data-ir],[data-ver-guia]');
+    const t = e.target.closest('[data-reservar],[data-ir]');
     if (!t) return;
     if (t.dataset.reservar) { e.preventDefault(); abrirReserva(t.dataset.reservar); }
-    else if (t.dataset.restaurante) abrirRestaurante(t.dataset.restaurante);
-    else if (t.dataset.calificar) abrirCalificar(t.dataset.calificar);
     else if (t.dataset.ir) renderPanel(t.dataset.ir);
-    else if (t.dataset.verGuia) {
-      const tarjeta = document.getElementById('guia-' + t.dataset.verGuia);
-      tarjeta.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      tarjeta.classList.add('resaltar');
-      setTimeout(() => tarjeta.classList.remove('resaltar'), 1600);
-    }
   });
 
   /* ======= 8. BUSCADOR ======= */
@@ -538,7 +387,6 @@ window.fotoVacia = function (img) {
   });
 
   renderPanel('huasca');
-  renderGuias();
 
   window.RDE_SESION.then(sesion => {
     if (!sesion.logueado) return;

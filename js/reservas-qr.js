@@ -119,6 +119,7 @@
 
     const form = document.getElementById('form-reserva');
     const resumen = document.getElementById('resumen');
+    const botonEnviar = form.querySelector('button[type="submit"]');
     const validarFechas = configurarFechas(form.elements.llegada, form.elements.salida);
     const noches = () => Math.round((new Date(form.salida.value) - new Date(form.llegada.value)) / 86400000);
     function calcular() {
@@ -152,9 +153,12 @@
 
     form.addEventListener('submit', async e => {
       e.preventDefault();
+      if (botonEnviar.disabled) return;
       const errorFecha = validarFechas();
       if (errorFecha) { resumen.textContent = '⚠️ ' + errorFecha; return; }
       const n = noches();
+      botonEnviar.disabled = true;
+      let guardada = false;
       const datos = new FormData();
       ['hotel_id', 'llegada', 'salida', 'huespedes', 'telefono'].forEach(campo => {
         datos.append(campo, form.elements[campo].value);
@@ -191,6 +195,7 @@
           resumen.textContent = resultado.error || 'No se pudo completar la reservación.';
           return;
         }
+        guardada = true;
         sessionStorage.removeItem('rde_borrador');
         const d = {
           app: 'AlbaGuia',
@@ -207,9 +212,16 @@
           necesidades: form.elements.necesidades.value
         };
         d.firma = firmar(d);
-        mostrarQR(d);
+        try {
+          mostrarQR(d);
+        } catch (error) {
+          document.getElementById('modal-contenido').textContent =
+            `Tu reservación quedó guardada con el folio ${d.folio}. No se pudo generar el código QR; revisa tu conexión.`;
+        }
       } catch (error) {
         resumen.textContent = 'No se pudo conectar con el servidor. Inténtalo de nuevo.';
+      } finally {
+        if (!guardada) botonEnviar.disabled = false;
       }
     });
   }
