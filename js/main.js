@@ -255,6 +255,36 @@ window.fotoVacia = function (img) {
   const SECRETO = 'rutas-de-encanto-2026';
   const fecha = s => new Date(s + 'T12:00').toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
 
+  async function cotizarHospedaje(hotelId, dias, huespedes) {
+    const url = new URL('php/cotizar.php', window.location.href);
+    Object.entries({
+      hotel_id: hotelId,
+      dias,
+      huespedes,
+      nivel: 'medio',
+      guia: 'no'
+    }).forEach(([clave, valor]) => url.searchParams.set(clave, valor));
+    const respuesta = await fetch(url, { headers: { Accept: 'application/json' } });
+    let resultado;
+    try {
+      resultado = await respuesta.json();
+    } catch (error) {
+      throw new Error('El servidor devolvió una respuesta inválida.');
+    }
+    if (!respuesta.ok || !resultado.ok) {
+      const error = new Error(resultado.error || 'No se pudo calcular la cotización.');
+      error.errores = resultado.errores;
+      throw error;
+    }
+    return resultado;
+  }
+
+  function mensajeErrorCotizacion(error) {
+    if (error.errores) return Object.values(error.errores).join(' ');
+    if (error instanceof TypeError) return 'No se pudo conectar con el servidor. Inténtalo de nuevo.';
+    return error.message;
+  }
+
   function firmar(d) {
     const texto = [d.folio, d.hotel, d.nombre, d.telefono, d.llegada, d.salida, d.huespedes, d.total, d.necesidades, SECRETO].join('|');
     let h = 5381;
@@ -332,7 +362,7 @@ window.fotoVacia = function (img) {
     abrirModal(`
       ${foto(h.foto, h.nombre, 'foto modal-foto')}
       <h3>Reservar en ${h.nombre}</h3>
-      <p class="modal-sub">📍 ${p.nombre} · desde ${dinero(h.precio)} / noche</p>
+      <p class="modal-sub">📍 ${p.nombre}</p>
       <form id="form-reserva" class="form-grid" data-validar-form novalidate>
         <input type="hidden" name="hotel_id" value="${h.id}">
         <div class="campo"><label for="r-llegada">Llegada</label><input id="r-llegada" type="date" name="llegada" min="${hoy}" value="${llegada}" data-validacion="llegada" required aria-describedby="ayuda-r-llegada"><small class="ayuda" id="ayuda-r-llegada">Elige una fecha desde hoy.</small></div>
@@ -349,11 +379,27 @@ window.fotoVacia = function (img) {
     const botonEnviar = form.querySelector('button[type="submit"]');
     const validarFechas = configurarFechas(form.llegada, form.salida);
     const noches = () => Math.round((new Date(form.salida.value) - new Date(form.llegada.value)) / 86400000);
+    let temporizadorCotizacion;
+    let versionCotizacion = 0;
     function calcular() {
+      clearTimeout(temporizadorCotizacion);
+      const version = ++versionCotizacion;
       const n = noches();
-      resumen.textContent = n > 0
-        ? `🧾 ${n} noche${n > 1 ? 's' : ''} × ${dinero(h.precio)} = ${dinero(n * h.precio)}`
-        : 'Elige tus fechas para ver el total.';
+      if (!Number.isInteger(n) || n <= 0) {
+        resumen.textContent = 'Elige tus fechas para ver el total.';
+        return;
+      }
+
+      resumen.textContent = 'Calculando hospedaje…';
+      temporizadorCotizacion = setTimeout(async () => {
+        try {
+          const cotizacion = await cotizarHospedaje(h.id, n + 1, form.elements.huespedes.value);
+          if (version !== versionCotizacion) return;
+          resumen.textContent = `🧾 ${cotizacion.noches} noche${cotizacion.noches === 1 ? '' : 's'} · ${cotizacion.habitaciones} habitación${cotizacion.habitaciones === 1 ? '' : 'es'} × ${dinero(cotizacion.precio_noche)} = ${dinero(cotizacion.hospedaje)}`;
+        } catch (error) {
+          if (version === versionCotizacion) resumen.textContent = mensajeErrorCotizacion(error);
+        }
+      }, 250);
     }
     form.addEventListener('input', calcular);
     calcular();
@@ -383,7 +429,6 @@ window.fotoVacia = function (img) {
       if (botonEnviar.disabled) return;
       const errorFecha = validarFechas();
       if (errorFecha) { resumen.textContent = '⚠️ ' + errorFecha; return; }
-      const n = noches();
       botonEnviar.disabled = true;
       let guardada = false;
       try {
@@ -417,15 +462,15 @@ window.fotoVacia = function (img) {
           const d = {
             app: 'AlbaGuia',
             folio: 'RDE-' + resultado.reservacion_id,
-            hotel: h.nombre,
-            lugar: p.nombre + ', Hidalgo',
+            hotel: resultado.hotel,
+            lugar: resultado.pueblo,
             nombre: resultado.nombre,
             telefono: form.telefono.value.trim(),
             llegada: form.llegada.value,
             salida: form.salida.value,
             huespedes: Number(form.huespedes.value),
-            noches: n,
-            total: n * h.precio,
+            noches: Number(resultado.noches),
+            total: Number(resultado.total),
             necesidades: ''
           };
           d.firma = firmar(d);

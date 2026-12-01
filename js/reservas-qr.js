@@ -9,40 +9,43 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const dinero = n => '$' + Number(n).toLocaleString('es-MX');
   const fecha = s => new Date(s + 'T12:00').toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
-  const tarifasViaje = {
-    1: { economico: 220, medio: 450, premium: 850, guia: 700 },
-    2: { economico: 220, medio: 450, premium: 850, guia: 700 },
-    3: { economico: 200, medio: 400, premium: 800, guia: 600 },
-    4: { economico: 200, medio: 400, premium: 800, guia: 650 },
-    5: { economico: 180, medio: 350, premium: 700, guia: 600 },
-    6: { economico: 200, medio: 400, premium: 800, guia: 750 }
-  };
-  const hotelesCotizador = {
-    1: { nombre: 'Cabañas Bosque de Huasca', lugar: 'Huasca de Ocampo, Hidalgo' },
-    2: { nombre: 'Hotel Mina Vieja', lugar: 'Mineral del Chico, Hidalgo' },
-    3: { nombre: 'Posada Real Minera', lugar: 'Real del Monte, Hidalgo' },
-    4: { nombre: 'Hotel Tecozautla', lugar: 'Tecozautla, Hidalgo' },
-    5: { nombre: 'Hotel Santa Bárbara', lugar: 'Huichapan, Hidalgo' },
-    6: { nombre: 'Hotel Bugambilia', lugar: 'Zimapán, Hidalgo' }
-  };
   const paginaVolver = window.location.pathname.endsWith('/planificar.html')
     ? 'planificar.html'
     : 'hospedaje.html';
 
-  function hotelDelCotizador(id) {
-    const hotel = hotelesCotizador[id];
-    const precio = window.RDE_PRECIOS_HOTELES && window.RDE_PRECIOS_HOTELES[id];
-    return hotel && precio ? { id: String(id), ...hotel, precio } : null;
+  async function solicitarCotizacion(parametros) {
+    const url = new URL('php/cotizar.php', window.location.href);
+    Object.entries(parametros).forEach(([clave, valor]) => url.searchParams.set(clave, valor));
+    const respuesta = await fetch(url, {
+      headers: { Accept: 'application/json' },
+      credentials: 'same-origin'
+    });
+    let resultado;
+    try {
+      resultado = await respuesta.json();
+    } catch (error) {
+      throw new Error('El servidor devolvió una respuesta inválida.');
+    }
+    if (!respuesta.ok || !resultado.ok) {
+      const error = new Error(resultado.error || 'No se pudo calcular la cotización.');
+      error.errores = resultado.errores;
+      throw error;
+    }
+    return resultado;
+  }
+
+  function mensajeCotizacion(error) {
+    if (error.errores) return Object.values(error.errores).join(' ');
+    if (error instanceof TypeError) return 'No se pudo conectar con el servidor. Inténtalo de nuevo.';
+    return error.message;
   }
 
   function hotelDeTarjeta(card) {
     const ubicacion = card.querySelector('.ubicacion');
-    const precio = card.querySelector('.precio strong');
     return {
       id: card.dataset.hotelId,
       nombre: card.querySelector('h3').textContent.trim(),
-      lugar: ubicacion ? ubicacion.textContent.trim() : '',
-      precio: precio ? parseInt(precio.textContent.replace(/\D/g, ''), 10) : 0
+      lugar: ubicacion ? ubicacion.textContent.trim() : ''
     };
   }
 
@@ -90,7 +93,7 @@
     const salida = /^\d{4}-\d{2}-\d{2}$/.test(pre.salida || '') ? pre.salida : '';
     AlbaModal.abrir(`
       <h3>Reservar en ${esc(h.nombre)}</h3>
-      <p class="modal-sub">📍 ${esc(h.lugar)} · desde ${dinero(h.precio)} / noche</p>
+      <p class="modal-sub">📍 ${esc(h.lugar)}</p>
       <form id="form-reserva" class="form-grid" data-validar-form novalidate>
         <input type="hidden" name="hotel_id" value="${esc(h.id)}">
         <div class="campo"><label for="r-llegada">Llegada</label>
@@ -122,11 +125,33 @@
     const botonEnviar = form.querySelector('button[type="submit"]');
     const validarFechas = configurarFechas(form.elements.llegada, form.elements.salida);
     const noches = () => Math.round((new Date(form.salida.value) - new Date(form.llegada.value)) / 86400000);
+    let temporizadorCotizacion;
+    let versionCotizacion = 0;
     function calcular() {
+      clearTimeout(temporizadorCotizacion);
+      const version = ++versionCotizacion;
       const n = noches();
-      resumen.textContent = n > 0
-        ? `🧾 ${n} noche${n > 1 ? 's' : ''} × ${dinero(h.precio)} = ${dinero(n * h.precio)}`
-        : 'Elige tus fechas para ver el total.';
+      if (!Number.isInteger(n) || n <= 0) {
+        resumen.textContent = 'Elige tus fechas para ver el total.';
+        return;
+      }
+
+      resumen.textContent = 'Calculando hospedaje…';
+      temporizadorCotizacion = setTimeout(async () => {
+        try {
+          const cotizacion = await solicitarCotizacion({
+            hotel_id: h.id,
+            dias: n + 1,
+            huespedes: form.elements.huespedes.value,
+            nivel: 'medio',
+            guia: 'no'
+          });
+          if (version !== versionCotizacion) return;
+          resumen.textContent = `🧾 ${cotizacion.noches} noche${cotizacion.noches === 1 ? '' : 's'} · ${cotizacion.habitaciones} habitación${cotizacion.habitaciones === 1 ? '' : 'es'} × ${dinero(cotizacion.precio_noche)} = ${dinero(cotizacion.hospedaje)}`;
+        } catch (error) {
+          if (version === versionCotizacion) resumen.textContent = mensajeCotizacion(error);
+        }
+      }, 250);
     }
     form.addEventListener('input', calcular);
     calcular();
@@ -156,7 +181,6 @@
       if (botonEnviar.disabled) return;
       const errorFecha = validarFechas();
       if (errorFecha) { resumen.textContent = '⚠️ ' + errorFecha; return; }
-      const n = noches();
       botonEnviar.disabled = true;
       let guardada = false;
       const datos = new FormData();
@@ -200,15 +224,15 @@
         const d = {
           app: 'AlbaGuia',
           folio: 'RDE-' + resultado.reservacion_id,
-          hotel: h.nombre,
-          lugar: h.lugar,
+          hotel: resultado.hotel,
+          lugar: resultado.pueblo,
           nombre: resultado.nombre,
           telefono: form.elements.telefono.value.trim(),
           llegada: form.elements.llegada.value,
           salida: form.elements.salida.value,
           huespedes: Number(form.elements.huespedes.value),
-          noches: n,
-          total: n * h.precio,
+          noches: Number(resultado.noches),
+          total: Number(resultado.total),
           necesidades: form.elements.necesidades.value
         };
         d.firma = firmar(d);
@@ -226,30 +250,56 @@
     });
   }
 
-  window.RDE_SESION.then(sesion => {
+  window.RDE_SESION.then(async sesion => {
     if (!sesion.logueado) return;
     let borrador;
     try { borrador = JSON.parse(sessionStorage.getItem('rde_borrador') || 'null'); }
     catch (error) { sessionStorage.removeItem('rde_borrador'); return; }
     if (!borrador) return;
-    const card = [...document.querySelectorAll('.card[data-hotel-id]')]
-      .find(item => item.dataset.hotelId === String(borrador.hotel_id));
     const huespedes = Number(borrador.huespedes);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(borrador.llegada || '') ||
         !/^\d{4}-\d{2}-\d{2}$/.test(borrador.salida || '') ||
-        !Number.isInteger(huespedes) || huespedes < 1 || huespedes > 10) return;
-    const hotel = card ? hotelDeTarjeta(card) : hotelDelCotizador(borrador.hotel_id);
-    if (!hotel) return;
+        !Number.isInteger(huespedes) || huespedes < 1) return;
+    const noches = Math.round(
+      (new Date(borrador.salida + 'T12:00:00') - new Date(borrador.llegada + 'T12:00:00')) / 86400000
+    );
+    let hotel;
+    try {
+      const cotizacion = await solicitarCotizacion({
+        hotel_id: borrador.hotel_id,
+        dias: noches + 1,
+        huespedes,
+        nivel: 'medio',
+        guia: 'no'
+      });
+      hotel = {
+        id: String(cotizacion.hotel_id),
+        nombre: cotizacion.hotel,
+        lugar: cotizacion.pueblo
+      };
+    } catch (error) {
+      AlbaAviso(mensajeCotizacion(error));
+      return;
+    }
     abrirReserva(hotel, borrador);
     sessionStorage.removeItem('rde_borrador');
   });
 
   const cotizador = document.getElementById('cotizador-viaje');
   if (cotizador) {
-    const campoLlegada = cotizador.elements.llegada;
+    const campoPueblo = cotizador.querySelector('#cotizador-hotel');
+    const campoDias = cotizador.querySelector('#cotizador-dias');
+    const campoHuespedes = cotizador.querySelector('#cotizador-personas');
+    const campoNivel = cotizador.querySelector('#cotizador-nivel');
+    const campoGuia = cotizador.querySelector('#cotizador-guia');
+    const campoLlegada = cotizador.querySelector('#cotizador-llegada');
     const campoResumen = document.getElementById('cotizador-resumen');
     const botonReservar = document.getElementById('cotizador-reservar');
-    if (!campoLlegada || !campoResumen || !botonReservar) return;
+    if (!campoPueblo || !campoDias || !campoHuespedes || !campoNivel ||
+        !campoGuia || !campoLlegada || !campoResumen || !botonReservar) {
+      if (campoResumen) campoResumen.textContent = 'No se pudo cargar el formulario de cotización.';
+      return;
+    }
     const formatoISO = date => [
       date.getFullYear(),
       String(date.getMonth() + 1).padStart(2, '0'),
@@ -262,32 +312,26 @@
 
     cotizador.addEventListener('submit', evento => evento.preventDefault());
 
-    function cotizar() {
-      const hotelId = Number(cotizador.elements.hotel_id.value);
-      const dias = Number(cotizador.elements.dias.value);
-      const huespedes = Number(cotizador.elements.huespedes.value);
-      const nivel = cotizador.elements.nivel.value;
-      const tarifa = tarifasViaje[hotelId];
-      const precioNoche = window.RDE_PRECIOS_HOTELES[hotelId];
-      if (!tarifa || !precioNoche || !Number.isInteger(dias) || dias < 2 || dias > 31 ||
-          !Number.isInteger(huespedes) || huespedes < 1 || huespedes > 10 ||
-          !campoLlegada.value || campoLlegada.value < formatoISO(hoyDate)) {
-        campoResumen.textContent = 'Elige el destino, la duración y la fecha de llegada para calcular el presupuesto.';
-        return null;
-      }
-      const noches = dias - 1;
-      const costoHospedaje = noches * precioNoche;
-      const costoComida = dias * huespedes * tarifa[nivel];
-      const costoGuia = cotizador.elements.guia.value === 'si' ? tarifa.guia : 0;
-      const total = costoHospedaje + costoComida + costoGuia;
-      campoResumen.textContent = '';
+    function parametrosCotizador() {
+      if (!campoLlegada.value || campoLlegada.value < formatoISO(hoyDate)) return null;
+      return {
+        pueblo_id: campoPueblo.value,
+        dias: campoDias.value,
+        huespedes: campoHuespedes.value,
+        nivel: campoNivel.value,
+        guia: campoGuia.value
+      };
+    }
+
+    function pintarCotizacion(cotizacion) {
+      campoResumen.replaceChildren();
       const lista = document.createElement('ul');
       lista.className = 'info-lista';
       [
-        `Hospedaje (${noches} noches × ${dinero(precioNoche)}): ${dinero(costoHospedaje)}`,
-        `Alimentación (${dias} días × ${huespedes} personas × ${dinero(tarifa[nivel])}): ${dinero(costoComida)}`,
-        `Guía opcional: ${dinero(costoGuia)}`,
-        `Presupuesto estimado: ${dinero(total)}`
+        `Hospedaje (${cotizacion.noches} noche${cotizacion.noches === 1 ? '' : 's'}, ${cotizacion.habitaciones} habitación${cotizacion.habitaciones === 1 ? '' : 'es'} × ${dinero(cotizacion.precio_noche)}): ${dinero(cotizacion.hospedaje)}`,
+        `Alimentación: ${dinero(cotizacion.comida)}`,
+        `Guía opcional: ${dinero(cotizacion.guia)}`,
+        `Presupuesto estimado: ${dinero(cotizacion.total)}`
       ].forEach((linea, index) => {
         const item = document.createElement('li');
         if (index === 3) item.className = 'card-tipo';
@@ -295,27 +339,72 @@
         lista.append(item);
       });
       campoResumen.append(lista);
-      return { hotelId, dias, huespedes, noches };
+      if (!cotizacion.guia_disponible) {
+        const aviso = document.createElement('p');
+        aviso.textContent = 'Aún no hay guías aprobados en este pueblo';
+        campoResumen.append(aviso);
+      }
     }
 
-    cotizador.addEventListener('input', cotizar);
-    cotizador.addEventListener('change', cotizar);
-    botonReservar.addEventListener('click', () => {
-      const cotizacion = cotizar();
-      if (!cotizacion) return;
-      const card = [...document.querySelectorAll('.card[data-hotel-id]')]
-        .find(item => item.dataset.hotelId === String(cotizacion.hotelId));
-      const fechaSalida = new Date(campoLlegada.value + 'T00:00:00');
-      fechaSalida.setDate(fechaSalida.getDate() + cotizacion.noches);
-      const hotel = card ? hotelDeTarjeta(card) : hotelDelCotizador(cotizacion.hotelId);
-      if (!hotel) return;
-      abrirReserva(hotel, {
-        llegada: campoLlegada.value,
-        salida: formatoISO(fechaSalida),
-        huespedes: cotizacion.huespedes
-      });
+    let temporizadorCotizador;
+    let versionCotizador = 0;
+    function cotizarConRetraso() {
+      clearTimeout(temporizadorCotizador);
+      const version = ++versionCotizador;
+      const parametros = parametrosCotizador();
+      if (!parametros) {
+        campoResumen.textContent = 'Elige una fecha de llegada válida para calcular el presupuesto.';
+        return;
+      }
+
+      campoResumen.textContent = 'Calculando…';
+      temporizadorCotizador = setTimeout(async () => {
+        try {
+          const cotizacion = await solicitarCotizacion(parametros);
+          if (version === versionCotizador) pintarCotizacion(cotizacion);
+        } catch (error) {
+          if (version === versionCotizador) campoResumen.textContent = mensajeCotizacion(error);
+        }
+      }, 250);
+    }
+
+    cotizador.addEventListener('input', cotizarConRetraso);
+    cotizador.addEventListener('change', cotizarConRetraso);
+    botonReservar.addEventListener('click', async () => {
+      if (botonReservar.disabled) return;
+      const parametros = parametrosCotizador();
+      if (!parametros) {
+        campoResumen.textContent = 'Elige una fecha de llegada válida para calcular el presupuesto.';
+        return;
+      }
+
+      clearTimeout(temporizadorCotizador);
+      const version = ++versionCotizador;
+      botonReservar.disabled = true;
+      campoResumen.textContent = 'Calculando…';
+      try {
+        // TODO: elegir hotel cuando el catálogo tenga varios por pueblo.
+        const cotizacion = await solicitarCotizacion(parametros);
+        if (version !== versionCotizador) return;
+        pintarCotizacion(cotizacion);
+        const fechaSalida = new Date(campoLlegada.value + 'T12:00:00');
+        fechaSalida.setDate(fechaSalida.getDate() + cotizacion.noches);
+        abrirReserva({
+          id: String(cotizacion.hotel_id),
+          nombre: cotizacion.hotel,
+          lugar: cotizacion.pueblo
+        }, {
+          llegada: campoLlegada.value,
+          salida: formatoISO(fechaSalida),
+          huespedes: cotizacion.huespedes
+        });
+      } catch (error) {
+        campoResumen.textContent = mensajeCotizacion(error);
+      } finally {
+        botonReservar.disabled = false;
+      }
     });
-    cotizar();
+    cotizarConRetraso();
   }
 
   function mostrarQR(d) {

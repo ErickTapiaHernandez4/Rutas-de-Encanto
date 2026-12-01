@@ -3,6 +3,7 @@
 // Las validaciones del navegador se pueden saltar; estas no.
 require __DIR__ . '/auth.php';
 require __DIR__ . '/conexion.php';
+require __DIR__ . '/reglas.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     responder(405, ['ok' => false, 'error' => 'Método no permitido.']);
@@ -16,51 +17,35 @@ $llegadaRaw = $_POST['llegada'] ?? '';
 $salidaRaw = $_POST['salida'] ?? '';
 $huespedesRaw = $_POST['huespedes'] ?? '';
 $telefonoRaw = $_POST['telefono'] ?? '';
-$hotel_id = is_string($hotelRaw) ? filter_var($hotelRaw, FILTER_VALIDATE_INT) : false;
+$hotel_id = is_string($hotelRaw) ? entero_en_rango($hotelRaw, 1, PHP_INT_MAX) : null;
 $llegada = is_string($llegadaRaw) ? $llegadaRaw : '';
 $salida = is_string($salidaRaw) ? $salidaRaw : '';
-$huespedes = is_string($huespedesRaw) ? filter_var($huespedesRaw, FILTER_VALIDATE_INT) : false;
+$huespedes = validar_huespedes($huespedesRaw)
+    ? entero_en_rango($huespedesRaw, 1, MAX_HUESPEDES)
+    : null;
 $telefono = is_string($telefonoRaw) ? $telefonoRaw : '';
 
-$errores = [];
+$validacionFechas = validar_fechas($llegada, $salida);
+$errores = $validacionFechas['errores'];
 
-// Fechas reales en formato AAAA-MM-DD
-$fLlegada = DateTime::createFromFormat('!Y-m-d', $llegada);
-$fSalida  = DateTime::createFromFormat('!Y-m-d', $salida);
-$okLlegada = $fLlegada && $fLlegada->format('Y-m-d') === $llegada;
-$okSalida  = $fSalida  && $fSalida->format('Y-m-d')  === $salida;
-
-if (!$okLlegada || !$okSalida) {
-    if (!$okLlegada) {
-        $errores['llegada'] = 'Escribe una fecha de llegada válida.';
-    }
-    if (!$okSalida) {
-        $errores['salida'] = 'Escribe una fecha de salida válida.';
-    }
-} else {
-    $hoy = new DateTime('today');
-    if ($fLlegada < $hoy) {
-        $errores['llegada'] = 'La llegada no puede ser anterior a hoy.';
-    }
-    if ($fSalida <= $fLlegada) {
-        $errores['salida'] = 'La salida debe ser posterior a la llegada.';
-    }
-    if ($fLlegada <= $fSalida && $fLlegada->diff($fSalida)->days > 30) {
-        $errores['salida'] = 'La estancia máxima es de 30 noches.';
-    }
-}
-if ($huespedes === false || $huespedes < 1 || $huespedes > 10) {
-    $errores['huespedes'] = 'El número de huéspedes debe estar entre 1 y 10.';
+if ($huespedes === null) {
+    $errores['huespedes'] = 'El número de huéspedes debe estar entre 1 y ' . MAX_HUESPEDES . '.';
 }
 if (!preg_match('/^\d{10}$/', $telefono)) {
     $errores['telefono'] = 'El teléfono debe contener exactamente 10 dígitos, sin espacios ni guiones.';
 }
-if ($hotel_id === false || $hotel_id < 1) {
+if ($hotel_id === null) {
     $errores['hotel_id'] = 'Hospedaje no válido.';
 } else {
-    $stmt = $pdo->prepare('SELECT id FROM hoteles WHERE id = ?');
+    $stmt = $pdo->prepare(
+        'SELECT h.id, h.nombre, p.nombre AS pueblo
+         FROM hoteles h
+         INNER JOIN pueblos p ON p.id = h.pueblo_id
+         WHERE h.id = ?'
+    );
     $stmt->execute([$hotel_id]);
-    if (!$stmt->fetch()) {
+    $hotel = $stmt->fetch(PDO::FETCH_ASSOC);
+    if (!$hotel) {
         $errores['hotel_id'] = 'El hospedaje no existe.';
     }
 }
@@ -68,6 +53,8 @@ if ($hotel_id === false || $hotel_id < 1) {
 if ($errores) {
     responder(422, ['ok' => false, 'errores' => $errores]);
 }
+
+$calculo = calcular_hospedaje($pdo, $hotel_id, $validacionFechas['noches'], $huespedes);
 
 // El nombre y el usuario salen de la SESIÓN, nunca del formulario.
 $stmt = $pdo->prepare(
@@ -80,4 +67,8 @@ responder(201, [
     'ok' => true,
     'reservacion_id' => (int) $pdo->lastInsertId(),
     'nombre' => $usuario['nombre'],
+    'hotel' => $hotel['nombre'],
+    'pueblo' => $hotel['pueblo'],
+    'noches' => $validacionFechas['noches'],
+    'total' => $calculo['hospedaje'],
 ]);
