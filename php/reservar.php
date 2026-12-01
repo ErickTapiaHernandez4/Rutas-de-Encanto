@@ -56,27 +56,45 @@ if ($errores) {
 
 $calculo = calcular_hospedaje($pdo, $hotel_id, $validacionFechas['noches'], $huespedes);
 
-// El nombre y el usuario salen de la SESIÓN, nunca del formulario.
-$stmt = $pdo->prepare(
-    'INSERT INTO reservaciones (usuario_id, hotel_id, fecha_entrada, fecha_salida, huespedes, telefono, total)
-     VALUES (?, ?, ?, ?, ?, ?, ?)'
-);
-$stmt->execute([
-    $usuario['id'],
-    $hotel_id,
-    $llegada,
-    $salida,
-    $huespedes,
-    $telefono,
-    $calculo['hospedaje'],
-]);
+$pdo->beginTransaction();
+try {
+    // El nombre y el usuario salen de la SESIÓN, nunca del formulario.
+    $stmt = $pdo->prepare(
+        'INSERT INTO reservaciones (usuario_id, hotel_id, fecha_entrada, fecha_salida, huespedes, telefono, total)
+         VALUES (?, ?, ?, ?, ?, ?, ?)'
+    );
+    $stmt->execute([
+        $usuario['id'],
+        $hotel_id,
+        $llegada,
+        $salida,
+        $huespedes,
+        $telefono,
+        $calculo['hospedaje'],
+    ]);
+    $reservacionId = (int) $pdo->lastInsertId();
+    $token = bin2hex(random_bytes(24));
+
+    $stmt = $pdo->prepare(
+        'INSERT INTO checkin_tokens (reservacion_id, token, expira_en, usado)
+         VALUES (?, ?, ?, 0)'
+    );
+    $stmt->execute([$reservacionId, $token, $salida . ' 23:59:59']);
+    $pdo->commit();
+} catch (Throwable $error) {
+    if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+    throw $error;
+}
 
 responder(201, [
     'ok' => true,
-    'reservacion_id' => (int) $pdo->lastInsertId(),
+    'reservacion_id' => $reservacionId,
     'nombre' => $usuario['nombre'],
     'hotel' => $hotel['nombre'],
     'pueblo' => $hotel['pueblo'],
     'noches' => $validacionFechas['noches'],
     'total' => $calculo['hospedaje'],
+    'token' => $token,
 ]);

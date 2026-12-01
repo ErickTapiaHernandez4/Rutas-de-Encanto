@@ -252,7 +252,6 @@ window.fotoVacia = function (img) {
   modal.addEventListener('click', e => { if (e.target === modal || e.target.closest('[data-cerrar]')) cerrarModal(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) cerrarModal(); });
 
-  const SECRETO = 'rutas-de-encanto-2026';
   const fecha = s => new Date(s + 'T12:00').toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
 
   async function cotizarHospedaje(hotelId, dias, huespedes) {
@@ -285,13 +284,6 @@ window.fotoVacia = function (img) {
     return error.message;
   }
 
-  function firmar(d) {
-    const texto = [d.folio, d.hotel, d.nombre, d.telefono, d.llegada, d.salida, d.huespedes, d.total, d.necesidades, SECRETO].join('|');
-    let h = 5381;
-    for (let i = 0; i < texto.length; i++) h = ((h << 5) + h + texto.charCodeAt(i)) >>> 0;
-    return h.toString(16).toUpperCase();
-  }
-
   function dibujarQR(texto, escala = 6) {
     const qr = qrcode(0, 'M');
     qr.addData(texto);
@@ -310,6 +302,9 @@ window.fotoVacia = function (img) {
   }
 
   function mostrarQR(d) {
+    if (typeof d.token !== 'string' || !/^[a-f0-9]{48}$/.test(d.token)) {
+      throw new Error('El servidor no devolvió un token válido para el código QR.');
+    }
     contenido.innerHTML = `
       <div class="centrado">
         <div class="exito-icono" aria-hidden="true">✅</div>
@@ -330,9 +325,9 @@ window.fotoVacia = function (img) {
         <button class="btn-secundario" onclick="window.print()">🖨️ Imprimir</button>
       </div>`;
 
-    const textoQR = JSON.stringify(d).replace(/[\u0080-\uffff]/g,
-      c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
-    const lienzo = dibujarQR(textoQR);
+    const urlQR = new URL('verificar.php', window.location.href);
+    urlQR.searchParams.set('token', d.token);
+    const lienzo = dibujarQR(urlQR.href);
     document.getElementById('qr').append(lienzo);
 
     document.getElementById('qr-descargar').addEventListener('click', () => {
@@ -341,12 +336,6 @@ window.fotoVacia = function (img) {
       a.download = `reservacion-${d.folio}.png`;
       a.click();
     });
-
-    try {
-      const lista = JSON.parse(localStorage.getItem('albaGuia_reservas')) || [];
-      lista.push(d);
-      localStorage.setItem('albaGuia_reservas', JSON.stringify(lista));
-    } catch (e) {}
 
     AlbaAviso(`✅ Reservación ${d.folio} confirmada`);
     const aviso = document.getElementById('toast');
@@ -468,8 +457,8 @@ window.fotoVacia = function (img) {
           guardada = true;
           sessionStorage.removeItem('rde_borrador');
           const d = {
-            app: 'AlbaGuia',
             folio: 'RDE-' + resultado.reservacion_id,
+            token: resultado.token,
             hotel: resultado.hotel,
             lugar: resultado.pueblo,
             nombre: resultado.nombre,
@@ -481,7 +470,6 @@ window.fotoVacia = function (img) {
             total: Number(resultado.total),
             necesidades: ''
           };
-          d.firma = firmar(d);
           try {
             mostrarQR(d);
           } catch (error) {

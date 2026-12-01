@@ -44,6 +44,81 @@
     lista.replaceChildren(tarjeta);
   }
 
+  function dibujarQR(texto) {
+    if (typeof qrcode !== 'function') throw new Error('No se pudo cargar la librería del código QR.');
+    const qr = qrcode(0, 'M');
+    qr.addData(texto);
+    qr.make();
+    const escala = 6;
+    const margen = 4;
+    const modulos = qr.getModuleCount();
+    const lienzo = document.createElement('canvas');
+    lienzo.width = lienzo.height = (modulos + margen * 2) * escala;
+    const contexto = lienzo.getContext('2d');
+    if (!contexto) throw new Error('No se pudo generar el código QR.');
+    contexto.fillStyle = '#FFFFFF';
+    contexto.fillRect(0, 0, lienzo.width, lienzo.height);
+    contexto.fillStyle = '#2F3A22';
+    for (let fila = 0; fila < modulos; fila++) {
+      for (let columna = 0; columna < modulos; columna++) {
+        if (qr.isDark(fila, columna)) {
+          contexto.fillRect(
+            (columna + margen) * escala,
+            (fila + margen) * escala,
+            escala,
+            escala
+          );
+        }
+      }
+    }
+    return lienzo;
+  }
+
+  function mostrarQR(token, folio) {
+    if (typeof token !== 'string' || !/^[a-f0-9]{48}$/.test(token)) {
+      throw new Error('El servidor devolvió un token no válido.');
+    }
+    const plantilla = document.getElementById('mis-qr-modal-template');
+    if (!plantilla || !window.AlbaModal) {
+      throw new Error('No se pudo abrir la ventana del código QR.');
+    }
+    const urlQR = new URL('verificar.php', window.location.href);
+    urlQR.searchParams.set('token', token);
+    const lienzo = dibujarQR(urlQR.href);
+    window.AlbaModal.abrir(plantilla.innerHTML);
+    document.getElementById('mis-qr-caja').append(lienzo);
+    document.getElementById('mis-qr-folio').textContent = `Folio: ${folio}`;
+  }
+
+  async function consultarQR(reservacion, boton) {
+    boton.disabled = true;
+    boton.textContent = 'Cargando QR…';
+    try {
+      const url = new URL('php/mi_qr.php', window.location.href);
+      url.searchParams.set('id', reservacion.id);
+      const respuesta = await fetch(url, {
+        headers: { Accept: 'application/json' },
+        credentials: 'same-origin'
+      });
+      let resultado;
+      try {
+        resultado = await respuesta.json();
+      } catch (error) {
+        throw new Error('El servidor devolvió una respuesta inválida.');
+      }
+      if (!respuesta.ok || !resultado.ok || typeof resultado.folio !== 'string') {
+        throw new Error(resultado.error || 'No se pudo cargar el código QR.');
+      }
+      mostrarQR(resultado.token, resultado.folio);
+      mensaje.textContent = '';
+    } catch (error) {
+      mensaje.textContent = error.message || 'No se pudo cargar el código QR.';
+    } finally {
+      boton.disabled = false;
+      boton.textContent = 'Ver mi QR';
+    }
+  }
+
   function crearTarjeta(reservacion) {
     const tarjeta = document.createElement('article');
     tarjeta.className = 'card';
@@ -72,6 +147,14 @@
     const folio = document.createElement('p');
     folio.textContent = `Folio: ${reservacion.folio}`;
     cuerpo.append(estado, hotel, pueblo, fechas, noches, total, folio);
+    if (reservacion.estado === 'proxima' || reservacion.estado === 'en_curso') {
+      const botonQR = document.createElement('button');
+      botonQR.type = 'button';
+      botonQR.className = 'btn-secundario';
+      botonQR.textContent = 'Ver mi QR';
+      botonQR.addEventListener('click', () => consultarQR(reservacion, botonQR));
+      cuerpo.append(botonQR);
+    }
     tarjeta.append(cuerpo);
     return tarjeta;
   }

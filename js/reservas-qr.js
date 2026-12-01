@@ -1,11 +1,8 @@
 /* =========================================================
-   ALBA GUÍA — Reservación de hospedaje con código QR (IoT)
-   Al reservar se genera un QR con los datos del huésped.
-   El dueño lo escanea en verificar.php.
+   Reservación de hospedaje con código QR
+   El QR contiene una URL con un token opaco emitido por el servidor.
    ========================================================= */
 (function () {
-  const SECRETO = 'rutas-de-encanto-2026';   // debe ser IGUAL en verificar.php
-
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const dinero = n => '$' + Number(n).toLocaleString('es-MX');
   const fecha = s => new Date(s + 'T12:00').toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -47,14 +44,6 @@
       nombre: card.querySelector('h3').textContent.trim(),
       lugar: ubicacion ? ubicacion.textContent.trim() : ''
     };
-  }
-
-  // "Firma" para detectar si alguien modifica los datos del QR
-  function firmar(d) {
-    const texto = [d.folio, d.hotel, d.nombre, d.telefono, d.llegada, d.salida, d.huespedes, d.total, d.necesidades, SECRETO].join('|');
-    let h = 5381;
-    for (let i = 0; i < texto.length; i++) h = ((h << 5) + h + texto.charCodeAt(i)) >>> 0;
-    return h.toString(16).toUpperCase();
   }
 
   // Dibuja el código QR en un canvas (con margen blanco para que se escanee bien)
@@ -224,8 +213,8 @@
         guardada = true;
         sessionStorage.removeItem('rde_borrador');
         const d = {
-          app: 'AlbaGuia',
           folio: 'RDE-' + resultado.reservacion_id,
+          token: resultado.token,
           hotel: resultado.hotel,
           lugar: resultado.pueblo,
           nombre: resultado.nombre,
@@ -237,7 +226,6 @@
           total: Number(resultado.total),
           necesidades: form.elements.necesidades.value
         };
-        d.firma = firmar(d);
         try {
           mostrarQR(d);
         } catch (error) {
@@ -461,6 +449,9 @@
   }
 
   function mostrarQR(d) {
+    if (typeof d.token !== 'string' || !/^[a-f0-9]{48}$/.test(d.token)) {
+      throw new Error('El servidor no devolvió un token válido para el código QR.');
+    }
     document.getElementById('modal-contenido').innerHTML = `
       <div class="centrado">
         <div class="exito-icono" aria-hidden="true">✅</div>
@@ -481,10 +472,9 @@
         <button class="btn-secundario" onclick="window.print()">🖨️ Imprimir</button>
       </div>`;
 
-    // Los acentos y la ñ se guardan como \u00e1, etc. para que cualquier lector los entienda
-    const textoQR = JSON.stringify(d).replace(/[\u0080-\uffff]/g,
-      c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
-    const lienzo = dibujarQR(textoQR);
+    const urlQR = new URL('verificar.php', window.location.href);
+    urlQR.searchParams.set('token', d.token);
+    const lienzo = dibujarQR(urlQR.href);
     document.getElementById('qr').append(lienzo);
 
     document.getElementById('qr-descargar').addEventListener('click', () => {
@@ -493,12 +483,6 @@
       a.download = `reservacion-${d.folio}.png`;
       a.click();
     });
-
-    try {
-      const lista = JSON.parse(localStorage.getItem('albaGuia_reservas')) || [];
-      lista.push(d);
-      localStorage.setItem('albaGuia_reservas', JSON.stringify(lista));
-    } catch (e) {}
 
     AlbaAviso(`✅ Reservación ${d.folio} confirmada`);
     const aviso = document.getElementById('toast');
